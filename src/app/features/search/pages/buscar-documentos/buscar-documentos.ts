@@ -1,7 +1,7 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { DocumentoService } from '../../services/documento.service';
-import { TIPOS_DOCUMENTO, TipoDocumento } from '../../models/documento';
+import { DocumentoService } from '../../../pieces/services/documento.service';
+import { TIPOS_DOCUMENTO, TipoDocumento } from '../../../pieces/models/documento';
 
 @Component({
   selector: 'app-buscar-documentos',

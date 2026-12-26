@@ -4,15 +4,11 @@ export const routes: Routes = [
   { path: '', pathMatch: 'full', redirectTo: 'buscar' },
   {
     path: 'buscar',
-    title: 'Buscar documentos',
-    loadComponent: () =>
-      import('./pages/buscar-documentos/buscar-documentos').then((m) => m.BuscarDocumentos),
+    loadChildren: () => import('./features/search/search.routes').then((m) => m.SEARCH_ROUTES),
   },
   {
-    path: 'agregar',
-    title: 'Agregar documento',
-    loadComponent: () =>
-      import('./pages/agregar-documento/agregar-documento').then((m) => m.AgregarDocumento),
+    path: '',
+    loadChildren: () => import('./features/pieces/pieces.routes').then((m) => m.PIECES_ROUTES),
   },
   { path: '**', redirectTo: 'buscar' },
 ];
