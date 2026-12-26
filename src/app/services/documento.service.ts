@@ -1,6 +1,6 @@
 import { Injectable, PLATFORM_ID, computed, inject, signal } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
-import { Documento, FiltroDocumentos, NuevoDocumento } from '../models/documento';
+import { Documento, FiltroDocumentos, NuevoDocumento, aDocumento } from '../models/documento';
 
 const STORAGE_KEY = 'biblioteca.documentos';
 
@@ -76,12 +76,27 @@ export class DocumentoService {
 
   private cargar(): Documento[] {
     if (!this.esNavegador) return DOCUMENTOS_INICIALES;
+    let datos: unknown;
     try {
       const guardados = localStorage.getItem(STORAGE_KEY);
-      return guardados ? (JSON.parse(guardados) as Documento[]) : DOCUMENTOS_INICIALES;
+      if (guardados === null) return DOCUMENTOS_INICIALES;
+      datos = JSON.parse(guardados);
     } catch {
       return DOCUMENTOS_INICIALES;
     }
+    if (!Array.isArray(datos)) return DOCUMENTOS_INICIALES;
+
+    // Se descartan los elementos inválidos y los id repetidos; los válidos se conservan.
+    const vistos = new Set<string>();
+    const documentos: Documento[] = [];
+    for (const elemento of datos) {
+      const doc = aDocumento(elemento);
+      if (doc && !vistos.has(doc.id)) {
+        vistos.add(doc.id);
+        documentos.push(doc);
+      }
+    }
+    return documentos;
   }
 
   private guardar(): void {
@@ -95,8 +110,5 @@ export class DocumentoService {
 }
 
 function normalizar(valor: string): string {
-  return valor
-    .normalize('NFD')
-    .replace(/[̀-ͯ]/g, '')
-    .toLowerCase();
+  return valor.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 }
