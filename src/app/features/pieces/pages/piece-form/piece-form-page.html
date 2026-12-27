@@ -1,0 +1,135 @@
+<section class="mx-auto max-w-2xl space-y-6">
+  <header>
+    <h1 class="text-2xl font-semibold text-slate-900">
+      {{ isEdit() ? 'Editar pieza' : 'Nueva pieza' }}
+    </h1>
+    <p class="text-sm text-slate-500">
+      {{ isEdit() ? 'Modifica los datos de la pieza.' : 'Registra una nueva pieza en la biblioteca.' }}
+    </p>
+  </header>
+
+  @if (loading()) {
+    <p class="text-sm text-slate-500" role="status">Cargando pieza…</p>
+  } @else if (loadError(); as mensaje) {
+    <div class="rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800" role="alert">
+      {{ mensaje }}
+      <a routerLink="/piezas" class="ml-2 font-medium underline">Volver al catálogo</a>
+    </div>
+  } @else {
+    @if (error(); as mensaje) {
+      <div class="rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800" role="alert">
+        {{ mensaje }}
+      </div>
+    }
+
+    <form
+      class="grid gap-4 rounded-lg border border-slate-200 bg-white p-6 shadow-sm sm:grid-cols-2"
+      [formGroup]="form"
+      (ngSubmit)="save()"
+      novalidate
+    >
+      <label class="flex flex-col gap-1 text-sm font-medium text-slate-700 sm:col-span-2">
+        Título *
+        <input
+          formControlName="title"
+          class="rounded-md border border-slate-300 px-3 py-2 font-normal focus:border-indigo-500 focus:outline-none"
+          [class.border-red-500]="invalid('title')"
+          [attr.aria-invalid]="invalid('title')"
+        />
+        @if (invalid('title')) {
+          <span class="text-xs font-normal text-red-600">{{ fieldError('title') }}</span>
+        }
+      </label>
+
+      <label class="flex flex-col gap-1 text-sm font-medium text-slate-700 sm:col-span-2">
+        Autor / Compositor *
+        <input
+          formControlName="author"
+          class="rounded-md border border-slate-300 px-3 py-2 font-normal focus:border-indigo-500 focus:outline-none"
+          [class.border-red-500]="invalid('author')"
+          [attr.aria-invalid]="invalid('author')"
+        />
+        @if (invalid('author')) {
+          <span class="text-xs font-normal text-red-600">{{ fieldError('author') }}</span>
+        }
+      </label>
+
+      <label class="flex flex-col gap-1 text-sm font-medium text-slate-700">
+        Tipo *
+        <select
+          formControlName="type"
+          class="rounded-md border border-slate-300 px-3 py-2 font-normal focus:border-indigo-500 focus:outline-none"
+          [class.border-red-500]="invalid('type')"
+          [attr.aria-invalid]="invalid('type')"
+        >
+          <option value="" disabled>Selecciona un tipo</option>
+          @for (tipo of types; track tipo) {
+            <option [value]="tipo">{{ typeLabels[tipo] }}</option>
+          }
+        </select>
+        @if (invalid('type')) {
+          <span class="text-xs font-normal text-red-600">{{ fieldError('type') }}</span>
+        }
+      </label>
+
+      <label class="flex flex-col gap-1 text-sm font-medium text-slate-700">
+        Año *
+        <input
+          type="number"
+          formControlName="year"
+          [max]="maxYear"
+          class="rounded-md border border-slate-300 px-3 py-2 font-normal focus:border-indigo-500 focus:outline-none"
+          [class.border-red-500]="invalid('year')"
+          [attr.aria-invalid]="invalid('year')"
+        />
+        @if (invalid('year')) {
+          <span class="text-xs font-normal text-red-600">{{ fieldError('year') }}</span>
+        }
+      </label>
+
+      <label class="flex flex-col gap-1 text-sm font-medium text-slate-700 sm:col-span-2">
+        Género
+        <input
+          formControlName="genre"
+          placeholder="Ej. Barroco, Jazz, Rock…"
+          class="rounded-md border border-slate-300 px-3 py-2 font-normal focus:border-indigo-500 focus:outline-none"
+          [class.border-red-500]="invalid('genre')"
+          [attr.aria-invalid]="invalid('genre')"
+        />
+        @if (invalid('genre')) {
+          <span class="text-xs font-normal text-red-600">{{ fieldError('genre') }}</span>
+        }
+      </label>
+
+      <label class="flex flex-col gap-1 text-sm font-medium text-slate-700 sm:col-span-2">
+        Descripción
+        <textarea
+          formControlName="description"
+          rows="4"
+          class="rounded-md border border-slate-300 px-3 py-2 font-normal focus:border-indigo-500 focus:outline-none"
+          [class.border-red-500]="invalid('description')"
+          [attr.aria-invalid]="invalid('description')"
+        ></textarea>
+        @if (invalid('description')) {
+          <span class="text-xs font-normal text-red-600">{{ fieldError('description') }}</span>
+        }
+      </label>
+
+      <div class="flex flex-wrap justify-end gap-2 sm:col-span-2">
+        <a
+          [routerLink]="isEdit() ? ['/piezas', id()] : ['/piezas']"
+          class="rounded-md border border-slate-300 px-4 py-2 text-sm text-slate-700 hover:bg-slate-100"
+        >
+          Cancelar
+        </a>
+        <button
+          type="submit"
+          class="rounded-md bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700 disabled:opacity-50"
+          [disabled]="saving()"
+        >
+          {{ saving() ? 'Guardando…' : 'Guardar' }}
+        </button>
+      </div>
+    </form>
+  }
+</section>

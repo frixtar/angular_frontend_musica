@@ -1,0 +1,114 @@
+<section class="space-y-6">
+  <header>
+    <h1 class="text-2xl font-semibold text-slate-900">Buscar piezas</h1>
+    <p class="text-sm text-slate-500">Filtra el catálogo por texto, tipo y rango de años.</p>
+  </header>
+
+  <form
+    class="grid gap-4 rounded-lg border border-slate-200 bg-white p-4 shadow-sm sm:grid-cols-2 lg:grid-cols-4"
+    role="search"
+    [formGroup]="form"
+    (ngSubmit)="retry()"
+    novalidate
+  >
+    <label class="flex flex-col gap-1 text-sm font-medium text-slate-700 sm:col-span-2">
+      Título, autor, género o descripción
+      <input
+        type="search"
+        formControlName="search"
+        placeholder="Ej. Vivaldi, jazz…"
+        class="rounded-md border border-slate-300 px-3 py-2 font-normal focus:border-indigo-500 focus:outline-none"
+      />
+      @if (fieldError('search'); as mensaje) {
+        <span class="text-xs font-normal text-red-600">{{ mensaje }}</span>
+      }
+    </label>
+
+    <label class="flex flex-col gap-1 text-sm font-medium text-slate-700 sm:col-span-2">
+      Tipo
+      <select
+        formControlName="type"
+        class="rounded-md border border-slate-300 px-3 py-2 font-normal focus:border-indigo-500 focus:outline-none"
+      >
+        <option value="">Todos</option>
+        @for (tipo of types; track tipo) {
+          <option [value]="tipo">{{ typeLabels[tipo] }}</option>
+        }
+      </select>
+    </label>
+
+    <label class="flex flex-col gap-1 text-sm font-medium text-slate-700">
+      Año desde
+      <input
+        type="number"
+        formControlName="yearFrom"
+        class="rounded-md border border-slate-300 px-3 py-2 font-normal focus:border-indigo-500 focus:outline-none"
+        [class.border-red-500]="fieldError('yearFrom')"
+      />
+      @if (fieldError('yearFrom'); as mensaje) {
+        <span class="text-xs font-normal text-red-600">{{ mensaje }}</span>
+      }
+    </label>
+
+    <label class="flex flex-col gap-1 text-sm font-medium text-slate-700">
+      Año hasta
+      <input
+        type="number"
+        formControlName="yearTo"
+        class="rounded-md border border-slate-300 px-3 py-2 font-normal focus:border-indigo-500 focus:outline-none"
+        [class.border-red-500]="fieldError('yearTo')"
+      />
+      @if (fieldError('yearTo'); as mensaje) {
+        <span class="text-xs font-normal text-red-600">{{ mensaje }}</span>
+      }
+    </label>
+
+    <div class="flex items-end sm:col-span-2">
+      <button
+        type="button"
+        class="rounded-md border border-slate-300 px-4 py-2 text-sm text-slate-700 hover:bg-slate-100 disabled:opacity-50"
+        [disabled]="!hasFilters()"
+        (click)="clearFilters()"
+      >
+        Limpiar filtros
+      </button>
+    </div>
+  </form>
+
+  @if (error(); as mensaje) {
+    <div
+      class="flex items-center justify-between gap-4 rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800"
+      role="alert"
+    >
+      <span>{{ mensaje }}</span>
+      <button type="button" class="font-medium underline" (click)="retry()">Reintentar</button>
+    </div>
+  }
+
+  @if (result(); as pagina) {
+    <p class="text-sm text-slate-600" aria-live="polite">
+      {{ pagina.total }} resultado{{ pagina.total === 1 ? '' : 's' }}
+    </p>
+
+    <ul class="grid gap-4 md:grid-cols-2" [class.opacity-60]="loading()" [attr.aria-busy]="loading()">
+      @for (pieza of pagina.items; track pieza.id) {
+        <li><app-piece-card [piece]="pieza" /></li>
+      } @empty {
+        <li
+          class="rounded-lg border border-dashed border-slate-300 p-8 text-center text-slate-500 md:col-span-2"
+        >
+          No se encontraron piezas con estos filtros.
+        </li>
+      }
+    </ul>
+
+    <app-paginator
+      [currentPage]="pagina.currentPage"
+      [lastPage]="pagina.lastPage"
+      [disabled]="loading()"
+      (pageChange)="goToPage($event)"
+    />
+  } @else if (loading()) {
+    <p class="text-sm text-slate-500" role="status">Buscando…</p>
+  }
+</section>

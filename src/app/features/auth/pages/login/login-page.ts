@@ -1,0 +1,89 @@
+import { HttpErrorResponse } from '@angular/common/http';
+import { ChangeDetectionStrategy, Component, inject, input, signal } from '@angular/core';
+import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { Router } from '@angular/router';
+import { errorMessage, isValidationError } from '../../../../core/http/api-error';
+import { fieldErrorMessage } from '../../../../core/forms/field-error';
+import { AuthService } from '../../../../core/services/auth.service';
+
+type LoginField = 'email' | 'password';
+
+const DEFAULT_REDIRECT = '/piezas';
+
+@Component({
+  selector: 'app-login-page',
+  imports: [ReactiveFormsModule],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  templateUrl: './login-page.html',
+})
+export class LoginPage {
+  private readonly auth = inject(AuthService);
+  private readonly router = inject(Router);
+
+  /** Query param `returnUrl`, enlazado por withComponentInputBinding. */
+  readonly returnUrl = input<string>();
+
+  protected readonly submitting = signal(false);
+  protected readonly error = signal<string | null>(null);
+
+  protected readonly form = inject(FormBuilder).nonNullable.group({
+    email: ['', [Validators.required, Validators.email, Validators.maxLength(255)]],
+    password: ['', Validators.required],
+  });
+
+  protected invalid(field: LoginField): boolean {
+    const control = this.form.controls[field];
+    return control.invalid && (control.dirty || control.touched);
+  }
+
+  protected fieldError(field: LoginField): string {
+    return fieldErrorMessage(
+      this.form.controls[field].errors,
+      field === 'email' ? 'El correo es obligatorio.' : 'La contraseña es obligatoria.',
+    );
+  }
+
+  protected submit(): void {
+    if (this.submitting()) return;
+    if (this.form.invalid) {
+      this.form.markAllAsTouched();
+      return;
+    }
+    this.submitting.set(true);
+    this.error.set(null);
+
+    this.auth.login(this.form.getRawValue()).subscribe({
+      next: () => {
+        void this.router.navigateByUrl(safeReturnUrl(this.returnUrl()));
+      },
+      error: (error: unknown) => {
+        this.submitting.set(false);
+        this.form.controls.password.reset();
+        if (isValidationError(error)) {
+          // Laravel devuelve el fallo de credenciales como 422 sobre `email`. Se muestra
+          // como aviso general para no bloquear el formulario y permitir reintentar.
+          const first = Object.values(error.error.errors).flat()[0];
+          this.error.set(first ?? error.error.message);
+        } else if (error instanceof HttpErrorResponse && error.status === 401) {
+          this.error.set('Correo o contraseña incorrectos.');
+        } else {
+          this.error.set(errorMessage(error));
+        }
+      },
+    });
+  }
+}
+
+/** Solo rutas internas de la app: evita redirecciones abiertas a otros sitios. */
+export function safeReturnUrl(value: string | undefined): string {
+  if (
+    !value ||
+    !value.startsWith('/') ||
+    value.startsWith('//') ||
+    value.startsWith('/\\') ||
+    value.startsWith('/login')
+  ) {
+    return DEFAULT_REDIRECT;
+  }
+  return value;
+}
