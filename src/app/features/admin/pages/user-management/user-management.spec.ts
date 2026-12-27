@@ -153,6 +153,41 @@ describe('UserManagement', () => {
     expect(tab('Todos').getAttribute('aria-pressed')).toBe('false');
   });
 
+  it('«Nuevo usuario» abre el alta y, al crear, avisa y recarga la lista', async () => {
+    expect(element.querySelector('[role="dialog"]')).toBeNull();
+    [...element.querySelectorAll<HTMLButtonElement>('button')]
+      .find((button) => button.textContent?.trim() === 'Nuevo usuario')!
+      .click();
+    await settle();
+    const dialog = element.querySelector<HTMLElement>('[role="dialog"]')!;
+    expect(dialog.textContent).toContain('Crear usuario');
+
+    const fill = (id: string, value: string) => {
+      const field = dialog.querySelector<HTMLInputElement>(`#${id}`)!;
+      field.value = value;
+      field.dispatchEvent(new Event('input'));
+    };
+    fill('nuevo-nombre', 'Laura Gómez');
+    fill('nuevo-email', 'laura@example.test');
+    fill('nuevo-password', 'inicial123');
+    fill('nuevo-password-confirmacion', 'inicial123');
+    dialog.querySelector('form')!.dispatchEvent(new Event('submit'));
+    await settle();
+
+    http
+      .expectOne((req) => req.method === 'POST' && req.url === USERS_URL)
+      .flush({ data: apiUser(40, 'Laura Gómez', ['reader']) }, { status: 201, statusText: 'Created' });
+    await settle();
+
+    expect(element.querySelector('[role="dialog"]')).toBeNull();
+    expect(notifications.toasts().map((toast) => toast.message)).toContain(
+      'Cuenta creada para Laura Gómez.',
+    );
+    expectList().flush(paginated([...USERS, apiUser(40, 'Laura Gómez', ['reader'])]));
+    await settle();
+    expect(row('Laura Gómez')).toBeTruthy();
+  });
+
   it('cambia el rol con PUT y actualiza la fila', async () => {
     const select = roleSelect('Bruno');
     select.value = 'librarian';

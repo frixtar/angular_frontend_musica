@@ -36,6 +36,7 @@ import { initialsOf } from '../../../../core/utils/initials';
 import { ConfirmDialog } from '../../../../shared/components/confirm-dialog/confirm-dialog';
 import { Icon } from '../../../../shared/components/icon/icon';
 import { Paginator } from '../../../../shared/components/paginator/paginator';
+import { UserCreateDialog } from '../../components/user-create-dialog/user-create-dialog';
 import {
   AdminUserFilters,
   AdminUserService,
@@ -87,7 +88,7 @@ function sameFilters(a: AdminUserFilters, b: AdminUserFilters): boolean {
  */
 @Component({
   selector: 'app-user-management',
-  imports: [DatePipe, ReactiveFormsModule, Icon, Paginator, ConfirmDialog],
+  imports: [DatePipe, ReactiveFormsModule, Icon, Paginator, ConfirmDialog, UserCreateDialog],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './user-management.html',
 })
@@ -175,6 +176,23 @@ export class UserManagement {
 
   protected goToPage(page: number): void {
     this.page.set(page);
+  }
+
+  /** Diálogo de alta de usuario (contrato B5). */
+  protected readonly creatingUser = signal(false);
+
+  protected openCreate(): void {
+    this.creatingUser.set(true);
+  }
+
+  protected closeCreate(): void {
+    this.creatingUser.set(false);
+  }
+
+  protected onUserCreated(user: User): void {
+    this.creatingUser.set(false);
+    this.notifications.success(`Cuenta creada para ${user.name}.`);
+    this.retry();
   }
 
   protected retry(): void {

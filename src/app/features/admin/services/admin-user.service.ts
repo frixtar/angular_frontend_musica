@@ -17,6 +17,17 @@ export interface AdminUserFilters {
 
 export const EMPTY_ADMIN_USER_FILTERS: AdminUserFilters = { search: '', role: '', status: '' };
 
+/** Cuerpo de POST /admin/users (contrato B5). */
+export interface NewUserInput {
+  name: string;
+  email: string;
+  /** Contraseña inicial que elige el administrador. */
+  password: string;
+  passwordConfirmation: string;
+  roles: readonly RoleName[];
+  isActive: boolean;
+}
+
 /**
  * Administración de cuentas (permiso user:manage). La API protege los casos
  * límite (desactivarse a uno mismo, quitar el último admin) con 422.
@@ -37,6 +48,20 @@ export class AdminUserService {
     return this.http
       .get<ApiPaginated<ApiUser>>(this.baseUrl, { params })
       .pipe(map((response) => toPage(response, toUser)));
+  }
+
+  /** Alta de una cuenta (contrato B5). La API no devuelve token ni contraseña. */
+  create(input: NewUserInput): Observable<User> {
+    return this.http
+      .post<ApiResource<ApiUser>>(this.baseUrl, {
+        name: input.name,
+        email: input.email,
+        password: input.password,
+        password_confirmation: input.passwordConfirmation,
+        roles: input.roles,
+        is_active: input.isActive,
+      })
+      .pipe(map((response) => toUser(response.data)));
   }
 
   /** Al desactivar, la API revoca todos los tokens del usuario. */

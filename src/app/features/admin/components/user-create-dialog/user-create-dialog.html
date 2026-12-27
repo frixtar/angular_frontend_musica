@@ -1,0 +1,161 @@
+<div class="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-primary/40 p-gutter-md sm:items-center">
+  <div
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="nuevo-usuario-titulo"
+    aria-describedby="nuevo-usuario-ayuda"
+    class="card my-gutter-lg flex w-full max-w-lg flex-col shadow-xl"
+  >
+    <div class="flex items-start justify-between gap-gutter-md border-b border-border-subtle p-gutter-lg">
+      <div class="flex flex-col gap-gutter-xs">
+        <h2 id="nuevo-usuario-titulo" class="text-headline-md">Nuevo usuario</h2>
+        <p id="nuevo-usuario-ayuda" class="text-body-sm text-text-secondary">
+          Elige una contraseña inicial y comunícasela a la persona por un canal seguro.
+        </p>
+      </div>
+      <button
+        type="button"
+        class="btn btn-secondary btn-icon"
+        aria-label="Cerrar"
+        [disabled]="saving()"
+        (click)="cancel()"
+      >
+        <app-icon name="close" [size]="18" />
+      </button>
+    </div>
+
+    <form class="flex flex-col gap-gutter-md p-gutter-lg" [formGroup]="form" (ngSubmit)="save()" novalidate>
+      @if (error(); as mensaje) {
+        <div class="alert-error" role="alert">{{ mensaje }}</div>
+      }
+
+      <div class="form-field">
+        <label for="nuevo-nombre">Nombre completo</label>
+        <input
+          #nameInput
+          id="nuevo-nombre"
+          formControlName="name"
+          autocomplete="off"
+          class="input"
+          [attr.aria-invalid]="showError(form.controls.name)"
+          [attr.aria-describedby]="showError(form.controls.name) ? 'nuevo-nombre-error' : null"
+        />
+        @if (showError(form.controls.name)) {
+          <span id="nuevo-nombre-error" class="field-error">
+            {{ errorText(form.controls.name, 'El nombre es obligatorio.') }}
+          </span>
+        }
+      </div>
+
+      <div class="form-field">
+        <label for="nuevo-email">Correo electrónico</label>
+        <input
+          id="nuevo-email"
+          type="email"
+          formControlName="email"
+          autocomplete="off"
+          placeholder="nombre@biblioteca.es"
+          class="input"
+          [attr.aria-invalid]="showError(form.controls.email)"
+          [attr.aria-describedby]="showError(form.controls.email) ? 'nuevo-email-error' : null"
+        />
+        @if (showError(form.controls.email)) {
+          <span id="nuevo-email-error" class="field-error">
+            {{ errorText(form.controls.email, 'El correo es obligatorio.') }}
+          </span>
+        }
+      </div>
+
+      <div class="grid gap-gutter-md sm:grid-cols-2">
+        <div class="form-field">
+          <label for="nuevo-password">Contraseña inicial</label>
+          <div class="relative">
+            <input
+              id="nuevo-password"
+              [type]="showPassword() ? 'text' : 'password'"
+              formControlName="password"
+              autocomplete="new-password"
+              class="input pr-10"
+              [attr.aria-invalid]="showError(form.controls.password)"
+              aria-describedby="nuevo-password-ayuda"
+            />
+            <button
+              type="button"
+              class="absolute right-2 top-1/2 -translate-y-1/2 rounded-sm p-1 text-text-muted hover:text-on-surface focus-visible:outline-2 focus-visible:outline-primary"
+              [attr.aria-label]="showPassword() ? 'Ocultar contraseñas' : 'Mostrar contraseñas'"
+              [attr.aria-pressed]="showPassword()"
+              (click)="togglePassword()"
+            >
+              <app-icon name="eye" [size]="18" />
+            </button>
+          </div>
+          @if (showError(form.controls.password)) {
+            <span id="nuevo-password-ayuda" class="field-error">
+              {{ errorText(form.controls.password, 'La contraseña es obligatoria.') }}
+            </span>
+          } @else {
+            <span id="nuevo-password-ayuda" class="text-body-sm font-normal text-text-muted">
+              Mínimo 8 caracteres, con letras y números.
+            </span>
+          }
+        </div>
+
+        <div class="form-field">
+          <label for="nuevo-password-confirmacion">Repite la contraseña</label>
+          <input
+            id="nuevo-password-confirmacion"
+            [type]="showPassword() ? 'text' : 'password'"
+            formControlName="password_confirmation"
+            autocomplete="new-password"
+            class="input"
+            [attr.aria-invalid]="confirmationError() !== null"
+            [attr.aria-describedby]="confirmationError() !== null ? 'nuevo-confirmacion-error' : null"
+          />
+          @if (confirmationError(); as mensaje) {
+            <span id="nuevo-confirmacion-error" class="field-error">{{ mensaje }}</span>
+          }
+        </div>
+      </div>
+
+      <fieldset
+        class="flex flex-col gap-gutter-sm"
+        formGroupName="roles"
+        [attr.aria-describedby]="rolesError() !== null ? 'nuevo-roles-error' : null"
+      >
+        <legend class="field-label mb-gutter-xs">Roles</legend>
+        <div class="grid grid-cols-2 gap-gutter-sm">
+          @for (rol of roleNames; track rol) {
+            <label
+              class="flex cursor-pointer items-center gap-gutter-sm rounded-base border border-border-subtle px-gutter-sm py-gutter-sm text-body-md has-[:checked]:border-primary has-[:checked]:bg-primary-container"
+            >
+              <input type="checkbox" class="checkbox" [formControlName]="rol" />
+              {{ roleLabels[rol] }}
+            </label>
+          }
+        </div>
+        @if (rolesError(); as mensaje) {
+          <span id="nuevo-roles-error" class="field-error">{{ mensaje }}</span>
+        }
+        @if (grantsAdmin()) {
+          <p class="flex items-start gap-gutter-xs rounded-base bg-accent-container p-gutter-sm text-body-sm text-on-accent-container">
+            <app-icon name="alert" [size]="16" class="mt-px" />
+            Tendrá control total, incluida la gestión de usuarios y roles.
+          </p>
+        }
+      </fieldset>
+
+      <label class="flex items-center gap-gutter-sm text-body-md">
+        <input type="checkbox" class="checkbox" formControlName="is_active" />
+        Cuenta activa: puede iniciar sesión desde ya
+      </label>
+
+      <div class="flex justify-end gap-gutter-sm border-t border-border-subtle pt-gutter-md">
+        <button type="button" class="btn btn-secondary" [disabled]="saving()" (click)="cancel()">Cancelar</button>
+        <button type="submit" class="btn btn-primary" [disabled]="saving()">
+          <app-icon name="plus" [size]="18" />
+          {{ saving() ? 'Creando…' : 'Crear usuario' }}
+        </button>
+      </div>
+    </form>
+  </div>
+</div>

@@ -53,4 +53,36 @@ describe('AdminUserService', () => {
     expect(roles.request.body).toEqual({ roles: ['librarian'] });
     roles.flush({ data: testApiUser() });
   });
+
+  it('da de alta un usuario con POST y el cuerpo del contrato B5', () => {
+    const result: { user?: User } = {};
+    service
+      .create({
+        name: 'Laura Gómez',
+        email: 'laura@example.test',
+        password: 'inicial123',
+        passwordConfirmation: 'inicial123',
+        roles: ['librarian'],
+        isActive: false,
+      })
+      .subscribe((user) => (result.user = user));
+
+    const request = http.expectOne(USERS_URL);
+    expect(request.request.method).toBe('POST');
+    expect(request.request.body).toEqual({
+      name: 'Laura Gómez',
+      email: 'laura@example.test',
+      password: 'inicial123',
+      password_confirmation: 'inicial123',
+      roles: ['librarian'],
+      is_active: false,
+    });
+    request.flush(
+      { data: { ...testApiUser(['piece:approve']), name: 'Laura Gómez', is_active: false } },
+      { status: 201, statusText: 'Created' },
+    );
+
+    expect(result.user?.name).toBe('Laura Gómez');
+    expect(result.user?.isActive).toBe(false);
+  });
 });

@@ -1,10 +1,16 @@
 <section class="page-band">
   <div class="page-container flex flex-col gap-gutter-lg py-gutter-lg">
-    <div class="flex flex-col gap-gutter-xs">
-      <h1 class="text-headline-lg">Usuarios y roles</h1>
-      <p class="max-w-2xl text-body-md text-text-secondary">
-        Asigna roles y activa o desactiva cuentas. Desactivar una cuenta cierra sus sesiones al momento.
-      </p>
+    <div class="flex flex-col justify-between gap-gutter-md md:flex-row md:items-end">
+      <div class="flex flex-col gap-gutter-xs">
+        <h1 class="text-headline-lg">Usuarios y roles</h1>
+        <p class="max-w-2xl text-body-md text-text-secondary">
+          Da de alta cuentas, asigna roles y activa o desactiva accesos. Desactivar una cuenta cierra sus sesiones al momento.
+        </p>
+      </div>
+      <button type="button" class="btn btn-primary self-start md:self-auto" (click)="openCreate()">
+        <app-icon name="plus" [size]="18" />
+        Nuevo usuario
+      </button>
     </div>
 
     <form
@@ -205,4 +211,8 @@
     (confirmed)="confirmRoleChange()"
     (cancelled)="cancelRoleChange()"
   />
+}
+
+@if (creatingUser()) {
+  <app-user-create-dialog (created)="onUserCreated($event)" (cancelled)="closeCreate()" />
 }
