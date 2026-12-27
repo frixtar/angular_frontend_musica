@@ -7,48 +7,39 @@ import {
   signal,
 } from '@angular/core';
 import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
-import {
-  AbstractControl,
-  FormBuilder,
-  ReactiveFormsModule,
-  ValidationErrors,
-  ValidatorFn,
-  Validators,
-} from '@angular/forms';
+import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { catchError, debounceTime, distinctUntilChanged, map, of, switchMap, tap } from 'rxjs';
 import { fieldErrorMessage } from '../../../../core/forms/field-error';
 import { errorMessage } from '../../../../core/http/api-error';
 import { Page } from '../../../../core/models/api.model';
+import { composerLabel } from '../../../../core/models/catalog.model';
 import {
-  PIECE_TYPES,
-  PIECE_TYPE_LABELS,
+  EMPTY_PIECE_FILTERS,
+  PIECE_STATUSES,
+  PIECE_STATUS_LABELS,
   Piece,
   PieceFilters,
-  PieceType,
+  PieceStatus,
 } from '../../../../core/models/piece.model';
+import { CatalogService, Catalogs } from '../../../../core/services/catalog.service';
 import { PieceService } from '../../../../core/services/piece.service';
 import { Paginator } from '../../../../shared/components/paginator/paginator';
 import { PieceCard } from '../../../../shared/components/piece-card/piece-card';
 
 const SEARCH_DEBOUNCE_MS = 300;
 
-/** El año "desde" no puede ser posterior al año "hasta". */
-export const yearRangeValidator: ValidatorFn = (
-  group: AbstractControl,
-): ValidationErrors | null => {
-  const from: unknown = group.get('yearFrom')?.value;
-  const to: unknown = group.get('yearTo')?.value;
-  return typeof from === 'number' && typeof to === 'number' && from > to
-    ? { yearRange: true }
-    : null;
-};
-
 function sameFilters(a: PieceFilters, b: PieceFilters): boolean {
   return (
-    a.search === b.search && a.type === b.type && a.yearFrom === b.yearFrom && a.yearTo === b.yearTo
+    a.search === b.search &&
+    a.status === b.status &&
+    a.genreId === b.genreId &&
+    a.composerId === b.composerId &&
+    a.instrumentId === b.instrumentId &&
+    a.tagId === b.tagId
   );
 }
 
+/** Buscador avanzado con los filtros de GET /pieces (Fase B2). */
 @Component({
   selector: 'app-search-page',
   imports: [ReactiveFormsModule, PieceCard, Paginator],
@@ -58,27 +49,37 @@ function sameFilters(a: PieceFilters, b: PieceFilters): boolean {
 export class SearchPage {
   private readonly pieceService = inject(PieceService);
 
-  protected readonly types = PIECE_TYPES;
-  protected readonly typeLabels = PIECE_TYPE_LABELS;
+  protected readonly statuses = PIECE_STATUSES;
+  protected readonly statusLabels = PIECE_STATUS_LABELS;
+  protected readonly composerLabel = composerLabel;
 
-  protected readonly form = inject(FormBuilder).nonNullable.group(
-    {
-      search: ['', Validators.maxLength(100)],
-      type: ['' as PieceType | ''],
-      yearFrom: [null as number | null, [Validators.min(0), Validators.max(9999)]],
-      yearTo: [null as number | null, [Validators.min(0), Validators.max(9999)]],
-    },
-    { validators: yearRangeValidator },
+  /**
+   * Catálogos para los desplegables: `undefined` mientras cargan, `null` si
+   * fallan (la búsqueda por título y estado sigue funcionando).
+   */
+  protected readonly catalogs = toSignal<Catalogs | null>(
+    inject(CatalogService)
+      .all()
+      .pipe(catchError(() => of(null))),
   );
+
+  protected readonly form = inject(FormBuilder).nonNullable.group({
+    search: ['', Validators.maxLength(100)],
+    status: ['' as PieceStatus | ''],
+    genreId: [null as number | null],
+    composerId: [null as number | null],
+    instrumentId: [null as number | null],
+    tagId: [null as number | null],
+  });
 
   /** Filtros aplicados: el valor del formulario con debounce. */
   protected readonly filters = toSignal(
     this.form.valueChanges.pipe(
       debounceTime(SEARCH_DEBOUNCE_MS),
-      map(() => this.form.getRawValue()),
+      map((): PieceFilters => this.form.getRawValue()),
       distinctUntilChanged(sameFilters),
     ),
-    { initialValue: this.form.getRawValue() },
+    { initialValue: { ...EMPTY_PIECE_FILTERS } },
   );
 
   /** Vuelve a la página 1 cada vez que cambian los filtros. */
@@ -94,15 +95,7 @@ export class SearchPage {
   protected readonly loading = signal(true);
   protected readonly error = signal<string | null>(null);
 
-  protected readonly hasFilters = computed(() => {
-    const filters = this.filters();
-    return (
-      filters.search.trim() !== '' ||
-      filters.type !== '' ||
-      filters.yearFrom !== null ||
-      filters.yearTo !== null
-    );
-  });
+  protected readonly hasFilters = computed(() => !sameFilters(this.filters(), EMPTY_PIECE_FILTERS));
 
   constructor() {
     toObservable(this.query)
@@ -128,13 +121,9 @@ export class SearchPage {
       });
   }
 
-  protected fieldError(field: 'search' | 'yearFrom' | 'yearTo'): string {
-    const control = this.form.controls[field];
-    if (control.invalid) return fieldErrorMessage(control.errors);
-    if (field === 'yearTo' && this.form.hasError('yearRange')) {
-      return 'El año "hasta" no puede ser anterior al año "desde".';
-    }
-    return '';
+  protected searchError(): string {
+    const control = this.form.controls.search;
+    return control.invalid ? fieldErrorMessage(control.errors) : '';
   }
 
   protected goToPage(page: number): void {

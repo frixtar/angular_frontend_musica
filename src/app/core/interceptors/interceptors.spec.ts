@@ -6,6 +6,7 @@ import { AuthService } from '../services/auth.service';
 import { TokenStorageService } from '../services/token-storage.service';
 import { authInterceptor } from './auth.interceptor';
 import { unauthorizedInterceptor } from './unauthorized.interceptor';
+import { LOGIN_URL, signIn } from '../../../testing/auth-testing';
 
 describe('Interceptors HTTP', () => {
   let client: HttpClient;
@@ -31,14 +32,6 @@ describe('Interceptors HTTP', () => {
   });
 
   afterEach(() => http.verify());
-
-  function signIn(): void {
-    auth.login({ email: 'ana@example.test', password: 'secreto' }).subscribe();
-    http.expectOne('/api/v1/login').flush({
-      token: 'token-prueba',
-      user: { id: 1, name: 'Ana', email: 'ana@example.test', roles: [], permissions: [] },
-    });
-  }
 
   it('añade el token Bearer y Accept a las peticiones de la API', () => {
     tokens.set('token-prueba');
@@ -72,7 +65,7 @@ describe('Interceptors HTTP', () => {
 
   it('ante un 401 con sesión, la cierra y lleva al login', () => {
     const navigate = vi.spyOn(router, 'navigate').mockResolvedValue(true);
-    signIn();
+    signIn(http, []);
 
     client.get('/api/v1/pieces').subscribe({ error: () => undefined });
     http
@@ -91,9 +84,10 @@ describe('Interceptors HTTP', () => {
       .login({ email: 'ana@example.test', password: 'mala' })
       .subscribe({ error: () => undefined });
     http
-      .expectOne('/api/v1/login')
+      .expectOne(LOGIN_URL)
       .flush({ message: 'Credenciales incorrectas' }, { status: 401, statusText: 'Unauthorized' });
 
     expect(navigate).not.toHaveBeenCalled();
+    expect(auth.isAuthenticated()).toBe(false);
   });
 });

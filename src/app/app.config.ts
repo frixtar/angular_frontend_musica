@@ -9,15 +9,14 @@ import { provideClientHydration, withEventReplay } from '@angular/platform-brows
 import { provideRouter, withComponentInputBinding } from '@angular/router';
 
 import { routes } from './app.routes';
-import { authInterceptor } from './core/interceptors/auth.interceptor';
-import { unauthorizedInterceptor } from './core/interceptors/unauthorized.interceptor';
+import { API_INTERCEPTORS } from './core/interceptors/api-interceptors';
 import { AuthService } from './core/services/auth.service';
 
 export const appConfig: ApplicationConfig = {
   providers: [
     provideBrowserGlobalErrorListeners(),
     provideRouter(routes, withComponentInputBinding()),
-    provideHttpClient(withFetch(), withInterceptors([authInterceptor, unauthorizedInterceptor])),
+    provideHttpClient(withFetch(), withInterceptors([...API_INTERCEPTORS])),
     // Recupera el usuario del token guardado antes de la primera navegación,
     // para que los guards conozcan la sesión y los permisos.
     provideAppInitializer(() => inject(AuthService).restoreSession()),

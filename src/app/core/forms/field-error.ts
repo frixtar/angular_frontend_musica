@@ -12,6 +12,9 @@ export function fieldErrorMessage(
 
   const server: unknown = errors['server'];
   if (typeof server === 'string') return server;
+  // Validadores propios que ya traen su texto: { message: '…' }.
+  const custom: unknown = errors['message'];
+  if (typeof custom === 'string') return custom;
   if (errors['required']) return requiredMessage;
   if (errors['email']) return 'Introduce un correo válido.';
 

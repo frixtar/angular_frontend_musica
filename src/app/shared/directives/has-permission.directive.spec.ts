@@ -5,19 +5,25 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { PERMISSIONS, Permission } from '../../core/models/user.model';
 import { AuthService } from '../../core/services/auth.service';
 import { HasPermissionDirective } from './has-permission.directive';
+import { signIn } from '../../../testing/auth-testing';
 
 @Component({
   imports: [HasPermissionDirective],
   template: `
     <button *appHasPermission="deletePermission" id="eliminar">Eliminar</button>
     <a *appHasPermission="createPermissions" id="crear">Crear</a>
+    <a *appHasPermission="editPermissions; mode: 'any'" id="editar">Editar</a>
   `,
 })
 class HostComponent {
-  readonly deletePermission: Permission = PERMISSIONS.piecesDelete;
+  readonly deletePermission: Permission = PERMISSIONS.pieceDeleteAny;
   readonly createPermissions: readonly Permission[] = [
-    PERMISSIONS.piecesView,
-    PERMISSIONS.piecesCreate,
+    PERMISSIONS.pieceView,
+    PERMISSIONS.pieceCreate,
+  ];
+  readonly editPermissions: readonly Permission[] = [
+    PERMISSIONS.pieceUpdateAny,
+    PERMISSIONS.pieceUpdateOwn,
   ];
 }
 
@@ -44,28 +50,25 @@ describe('HasPermissionDirective', () => {
     return (fixture.nativeElement as HTMLElement).querySelector(`#${id}`) !== null;
   }
 
-  async function signIn(permissions: string[]): Promise<void> {
-    auth.login({ email: 'ana@example.test', password: 'secreto' }).subscribe();
-    http.expectOne('/api/v1/login').flush({
-      token: 'token-prueba',
-      user: { id: 1, name: 'Ana', email: 'ana@example.test', roles: [], permissions },
-    });
+  async function signInWith(permissions: string[]): Promise<void> {
+    signIn(http, permissions);
     await fixture.whenStable();
   }
 
   it('oculta todo sin sesión', () => {
     expect(visible('eliminar')).toBe(false);
     expect(visible('crear')).toBe(false);
+    expect(visible('editar')).toBe(false);
   });
 
   it('muestra solo lo permitido y exige todos los permisos de una lista', async () => {
-    await signIn(['pieces.view', 'pieces.delete']);
+    await signInWith(['piece:view', 'piece:delete-any']);
     expect(visible('eliminar')).toBe(true);
     expect(visible('crear')).toBe(false);
   });
 
   it('reacciona al iniciar y cerrar sesión', async () => {
-    await signIn(['pieces.view', 'pieces.create', 'pieces.delete']);
+    await signInWith(['piece:view', 'piece:create', 'piece:delete-any']);
     expect(visible('eliminar')).toBe(true);
     expect(visible('crear')).toBe(true);
 
@@ -73,5 +76,10 @@ describe('HasPermissionDirective', () => {
     await fixture.whenStable();
     expect(visible('eliminar')).toBe(false);
     expect(visible('crear')).toBe(false);
+  });
+
+  it("con mode: 'any' basta uno de los permisos", async () => {
+    await signInWith(['piece:view', 'piece:update-own']);
+    expect(visible('editar')).toBe(true);
   });
 });

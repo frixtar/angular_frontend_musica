@@ -10,14 +10,17 @@ import {
 import { AuthService } from '../../core/services/auth.service';
 import { Permission } from '../../core/models/user.model';
 
+export type PermissionMode = 'all' | 'any';
+
 /**
- * Muestra el contenido solo si el usuario tiene todos los permisos indicados.
- * Se actualiza sola al iniciar o cerrar sesión.
+ * Muestra el contenido solo si el usuario tiene los permisos indicados: todos
+ * (por defecto) o al menos uno con `mode: 'any'`. Se actualiza sola al iniciar
+ * o cerrar sesión.
  *
- *   <button *appHasPermission="'pieces.delete'">Eliminar</button>
- *   <a *appHasPermission="['pieces.view', 'pieces.update']">Editar</a>
+ *   <button *appHasPermission="'piece:create'">Nueva pieza</button>
+ *   <a *appHasPermission="['piece:update-any', 'piece:update-own']; mode: 'any'">Editar</a>
  *
- * Es solo UX: la API debe aplicar el mismo control de permisos.
+ * Es solo UX: la API aplica siempre el mismo control de permisos.
  */
 @Directive({ selector: '[appHasPermission]' })
 export class HasPermissionDirective {
@@ -26,10 +29,14 @@ export class HasPermissionDirective {
   private readonly viewContainer = inject(ViewContainerRef);
 
   readonly appHasPermission = input.required<Permission | readonly Permission[]>();
+  readonly appHasPermissionMode = input<PermissionMode>('all');
 
   private readonly allowed = computed(() => {
     const required = this.appHasPermission();
-    return this.auth.hasAllPermissions(typeof required === 'string' ? [required] : required);
+    const permissions = typeof required === 'string' ? [required] : required;
+    return this.appHasPermissionMode() === 'any'
+      ? this.auth.hasAnyPermission(permissions)
+      : this.auth.hasAllPermissions(permissions);
   });
 
   private rendered = false;

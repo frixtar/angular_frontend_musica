@@ -1,123 +1,502 @@
-<section class="mx-auto max-w-2xl space-y-6">
+<section class="mx-auto max-w-3xl space-y-6">
   <header>
     <h1 class="text-2xl font-semibold text-slate-900">
       {{ isEdit() ? 'Editar pieza' : 'Nueva pieza' }}
     </h1>
     <p class="text-sm text-slate-500">
-      {{ isEdit() ? 'Modifica los datos de la pieza.' : 'Registra una nueva pieza en la biblioteca.' }}
+      {{ isEdit() ? 'Modifica la ficha, la autoría y los archivos de la pieza.' : 'Registra una nueva pieza en la biblioteca.' }}
     </p>
   </header>
 
   @if (loading()) {
-    <p class="text-sm text-slate-500" role="status">Cargando pieza…</p>
+    <p class="text-sm text-slate-500" role="status">Cargando formulario…</p>
   } @else if (loadError(); as mensaje) {
     <div class="rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800" role="alert">
       {{ mensaje }}
-      <a routerLink="/piezas" class="ml-2 font-medium underline">Volver al catálogo</a>
+      <a routerLink="/pieces" class="ml-2 font-medium underline">Volver al catálogo</a>
     </div>
-  } @else {
-    @if (error(); as mensaje) {
-      <div class="rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800" role="alert">
-        {{ mensaje }}
-      </div>
-    }
+  } @else if (catalogs(); as catalogos) {
+    <form class="space-y-6" [formGroup]="form" (ngSubmit)="save()" novalidate>
+      @if (error(); as mensaje) {
+        <div class="rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800" role="alert">
+          {{ mensaje }}
+        </div>
+      }
 
-    <form
-      class="grid gap-4 rounded-lg border border-slate-200 bg-white p-6 shadow-sm sm:grid-cols-2"
-      [formGroup]="form"
-      (ngSubmit)="save()"
-      novalidate
-    >
-      <label class="flex flex-col gap-1 text-sm font-medium text-slate-700 sm:col-span-2">
-        Título *
-        <input
-          formControlName="title"
-          class="rounded-md border border-slate-300 px-3 py-2 font-normal focus:border-indigo-500 focus:outline-none"
-          [class.border-red-500]="invalid('title')"
-          [attr.aria-invalid]="invalid('title')"
-        />
-        @if (invalid('title')) {
-          <span class="text-xs font-normal text-red-600">{{ fieldError('title') }}</span>
-        }
-      </label>
+      <!-- Ficha -->
+      <fieldset class="grid gap-4 rounded-lg border border-slate-200 bg-white p-6 shadow-sm sm:grid-cols-6">
+        <legend class="px-1 text-sm font-semibold text-slate-900">Ficha</legend>
 
-      <label class="flex flex-col gap-1 text-sm font-medium text-slate-700 sm:col-span-2">
-        Autor / Compositor *
-        <input
-          formControlName="author"
-          class="rounded-md border border-slate-300 px-3 py-2 font-normal focus:border-indigo-500 focus:outline-none"
-          [class.border-red-500]="invalid('author')"
-          [attr.aria-invalid]="invalid('author')"
-        />
-        @if (invalid('author')) {
-          <span class="text-xs font-normal text-red-600">{{ fieldError('author') }}</span>
-        }
-      </label>
-
-      <label class="flex flex-col gap-1 text-sm font-medium text-slate-700">
-        Tipo *
-        <select
-          formControlName="type"
-          class="rounded-md border border-slate-300 px-3 py-2 font-normal focus:border-indigo-500 focus:outline-none"
-          [class.border-red-500]="invalid('type')"
-          [attr.aria-invalid]="invalid('type')"
-        >
-          <option value="" disabled>Selecciona un tipo</option>
-          @for (tipo of types; track tipo) {
-            <option [value]="tipo">{{ typeLabels[tipo] }}</option>
+        <label class="flex flex-col gap-1 text-sm font-medium text-slate-700 sm:col-span-6">
+          Título *
+          <input
+            formControlName="title"
+            class="rounded-md border border-slate-300 px-3 py-2 font-normal focus:border-indigo-500 focus:outline-none"
+            [class.border-red-500]="showError(form.controls.title)"
+            [attr.aria-invalid]="showError(form.controls.title)"
+          />
+          @if (showError(form.controls.title)) {
+            <span class="text-xs font-normal text-red-600">
+              {{ errorText(form.controls.title, 'El título es obligatorio.') }}
+            </span>
           }
-        </select>
-        @if (invalid('type')) {
-          <span class="text-xs font-normal text-red-600">{{ fieldError('type') }}</span>
-        }
-      </label>
+        </label>
 
-      <label class="flex flex-col gap-1 text-sm font-medium text-slate-700">
-        Año *
-        <input
-          type="number"
-          formControlName="year"
-          [max]="maxYear"
-          class="rounded-md border border-slate-300 px-3 py-2 font-normal focus:border-indigo-500 focus:outline-none"
-          [class.border-red-500]="invalid('year')"
-          [attr.aria-invalid]="invalid('year')"
-        />
-        @if (invalid('year')) {
-          <span class="text-xs font-normal text-red-600">{{ fieldError('year') }}</span>
-        }
-      </label>
+        <label class="flex flex-col gap-1 text-sm font-medium text-slate-700 sm:col-span-6">
+          Subtítulo
+          <input
+            formControlName="subtitle"
+            class="rounded-md border border-slate-300 px-3 py-2 font-normal focus:border-indigo-500 focus:outline-none"
+            [class.border-red-500]="showError(form.controls.subtitle)"
+          />
+          @if (showError(form.controls.subtitle)) {
+            <span class="text-xs font-normal text-red-600">{{ errorText(form.controls.subtitle) }}</span>
+          }
+        </label>
 
-      <label class="flex flex-col gap-1 text-sm font-medium text-slate-700 sm:col-span-2">
-        Género
-        <input
-          formControlName="genre"
-          placeholder="Ej. Barroco, Jazz, Rock…"
-          class="rounded-md border border-slate-300 px-3 py-2 font-normal focus:border-indigo-500 focus:outline-none"
-          [class.border-red-500]="invalid('genre')"
-          [attr.aria-invalid]="invalid('genre')"
-        />
-        @if (invalid('genre')) {
-          <span class="text-xs font-normal text-red-600">{{ fieldError('genre') }}</span>
-        }
-      </label>
+        <label class="flex flex-col gap-1 text-sm font-medium text-slate-700 sm:col-span-2">
+          Número de catálogo
+          <input
+            formControlName="catalog_number"
+            placeholder="Ej. BWV 1007"
+            class="rounded-md border border-slate-300 px-3 py-2 font-normal focus:border-indigo-500 focus:outline-none"
+            [class.border-red-500]="showError(form.controls.catalog_number)"
+          />
+          @if (showError(form.controls.catalog_number)) {
+            <span class="text-xs font-normal text-red-600">{{ errorText(form.controls.catalog_number) }}</span>
+          }
+        </label>
 
-      <label class="flex flex-col gap-1 text-sm font-medium text-slate-700 sm:col-span-2">
-        Descripción
-        <textarea
-          formControlName="description"
-          rows="4"
-          class="rounded-md border border-slate-300 px-3 py-2 font-normal focus:border-indigo-500 focus:outline-none"
-          [class.border-red-500]="invalid('description')"
-          [attr.aria-invalid]="invalid('description')"
-        ></textarea>
-        @if (invalid('description')) {
-          <span class="text-xs font-normal text-red-600">{{ fieldError('description') }}</span>
-        }
-      </label>
+        <label class="flex flex-col gap-1 text-sm font-medium text-slate-700 sm:col-span-2">
+          Tonalidad
+          <input
+            formControlName="musical_key"
+            placeholder="Ej. D minor"
+            class="rounded-md border border-slate-300 px-3 py-2 font-normal focus:border-indigo-500 focus:outline-none"
+            [class.border-red-500]="showError(form.controls.musical_key)"
+          />
+          @if (showError(form.controls.musical_key)) {
+            <span class="text-xs font-normal text-red-600">{{ errorText(form.controls.musical_key) }}</span>
+          }
+        </label>
 
-      <div class="flex flex-wrap justify-end gap-2 sm:col-span-2">
+        <label class="flex flex-col gap-1 text-sm font-medium text-slate-700 sm:col-span-2">
+          Duración (mm:ss)
+          <input
+            formControlName="duration_seconds"
+            inputmode="numeric"
+            placeholder="21:00"
+            class="rounded-md border border-slate-300 px-3 py-2 font-normal focus:border-indigo-500 focus:outline-none"
+            [class.border-red-500]="showError(form.controls.duration_seconds)"
+            [attr.aria-invalid]="showError(form.controls.duration_seconds)"
+          />
+          @if (showError(form.controls.duration_seconds)) {
+            <span class="text-xs font-normal text-red-600">{{ errorText(form.controls.duration_seconds) }}</span>
+          }
+        </label>
+
+        <label class="flex flex-col gap-1 text-sm font-medium text-slate-700 sm:col-span-2">
+          Año de composición
+          <input
+            type="number"
+            formControlName="composition_year"
+            min="1"
+            [max]="maxYear"
+            class="rounded-md border border-slate-300 px-3 py-2 font-normal focus:border-indigo-500 focus:outline-none"
+            [class.border-red-500]="showError(form.controls.composition_year)"
+          />
+          @if (showError(form.controls.composition_year)) {
+            <span class="text-xs font-normal text-red-600">{{ errorText(form.controls.composition_year) }}</span>
+          }
+        </label>
+
+        <label class="flex flex-col gap-1 text-sm font-medium text-slate-700 sm:col-span-2">
+          Dificultad
+          <input
+            formControlName="difficulty_level"
+            list="dificultades"
+            class="rounded-md border border-slate-300 px-3 py-2 font-normal focus:border-indigo-500 focus:outline-none"
+            [class.border-red-500]="showError(form.controls.difficulty_level)"
+          />
+          <datalist id="dificultades">
+            @for (nivel of difficultySuggestions; track nivel[0]) {
+              <option [value]="nivel[0]">{{ nivel[1] }}</option>
+            }
+          </datalist>
+          @if (showError(form.controls.difficulty_level)) {
+            <span class="text-xs font-normal text-red-600">{{ errorText(form.controls.difficulty_level) }}</span>
+          }
+        </label>
+
+        <label class="flex flex-col gap-1 text-sm font-medium text-slate-700 sm:col-span-2">
+          Estado *
+          <select
+            formControlName="status"
+            class="rounded-md border border-slate-300 px-3 py-2 font-normal focus:border-indigo-500 focus:outline-none"
+          >
+            @for (estado of statusOptions(); track estado) {
+              <option [ngValue]="estado">{{ statusLabels[estado] }}</option>
+            }
+          </select>
+          @if (showError(form.controls.status)) {
+            <span class="text-xs font-normal text-red-600">{{ errorText(form.controls.status) }}</span>
+          }
+        </label>
+
+        <label class="flex flex-col gap-1 text-sm font-medium text-slate-700 sm:col-span-6">
+          Género
+          <select
+            formControlName="genre_id"
+            class="rounded-md border border-slate-300 px-3 py-2 font-normal focus:border-indigo-500 focus:outline-none"
+            [class.border-red-500]="showError(form.controls.genre_id)"
+          >
+            <option [ngValue]="null">Sin género</option>
+            @for (genero of catalogos.genres; track genero.id) {
+              <option [ngValue]="genero.id">
+                {{ genero.parent ? genero.parent.name + ' › ' : '' }}{{ genero.name }}
+              </option>
+            }
+          </select>
+          @if (showError(form.controls.genre_id)) {
+            <span class="text-xs font-normal text-red-600">{{ errorText(form.controls.genre_id) }}</span>
+          }
+        </label>
+      </fieldset>
+
+      <!-- Compositores -->
+      <fieldset
+        class="space-y-3 rounded-lg border border-slate-200 bg-white p-6 shadow-sm"
+        formArrayName="composers"
+      >
+        <legend class="px-1 text-sm font-semibold text-slate-900">Compositores</legend>
+        @for (fila of composers.controls; track fila; let i = $index) {
+          <div class="flex flex-wrap items-start gap-2" [formGroupName]="i">
+            <label class="flex min-w-48 flex-1 flex-col gap-1 text-xs font-medium text-slate-600">
+              Compositor
+              <select
+                formControlName="id"
+                class="rounded-md border border-slate-300 px-3 py-2 text-sm font-normal focus:border-indigo-500 focus:outline-none"
+                [class.border-red-500]="showError(fila.controls.id)"
+              >
+                <option [ngValue]="null" disabled>Selecciona…</option>
+                @for (compositor of catalogos.composers; track compositor.id) {
+                  <option [ngValue]="compositor.id">{{ composerLabel(compositor) }}</option>
+                }
+              </select>
+              @if (showError(fila.controls.id)) {
+                <span class="font-normal text-red-600">{{ errorText(fila.controls.id, 'Elige un compositor.') }}</span>
+              }
+            </label>
+            <label class="flex w-44 flex-col gap-1 text-xs font-medium text-slate-600">
+              Rol
+              <select
+                formControlName="contribution_role"
+                class="rounded-md border border-slate-300 px-3 py-2 text-sm font-normal focus:border-indigo-500 focus:outline-none"
+                [class.border-red-500]="showError(fila.controls.contribution_role)"
+              >
+                @for (rol of roleOptions(fila); track rol) {
+                  <option [ngValue]="rol">{{ roleLabel(rol) }}</option>
+                }
+              </select>
+              @if (showError(fila.controls.contribution_role)) {
+                <span class="font-normal text-red-600">{{ errorText(fila.controls.contribution_role) }}</span>
+              }
+            </label>
+            <button
+              type="button"
+              class="mt-5 rounded-md border border-slate-300 px-3 py-2 text-sm text-slate-600 hover:bg-slate-100"
+              [attr.aria-label]="'Quitar compositor ' + (i + 1)"
+              (click)="removeAt(composers, i)"
+            >
+              Quitar
+            </button>
+          </div>
+        } @empty {
+          <p class="text-sm text-slate-500">Sin compositores.</p>
+        }
+        @if (arrayError(composers); as mensaje) {
+          <p class="text-xs text-red-600" role="alert">{{ mensaje }}</p>
+        }
+        <button type="button" class="text-sm font-medium text-indigo-600 hover:underline" (click)="addComposer()">
+          + Añadir compositor
+        </button>
+      </fieldset>
+
+      <!-- Instrumentos -->
+      <fieldset
+        class="space-y-3 rounded-lg border border-slate-200 bg-white p-6 shadow-sm"
+        formArrayName="instruments"
+      >
+        <legend class="px-1 text-sm font-semibold text-slate-900">Instrumentación</legend>
+        @for (fila of instruments.controls; track fila; let i = $index) {
+          <div class="flex flex-wrap items-start gap-2" [formGroupName]="i">
+            <label class="flex min-w-48 flex-1 flex-col gap-1 text-xs font-medium text-slate-600">
+              Instrumento
+              <select
+                formControlName="id"
+                class="rounded-md border border-slate-300 px-3 py-2 text-sm font-normal focus:border-indigo-500 focus:outline-none"
+                [class.border-red-500]="showError(fila.controls.id)"
+              >
+                <option [ngValue]="null" disabled>Selecciona…</option>
+                @for (instrumento of catalogos.instruments; track instrumento.id) {
+                  <option [ngValue]="instrumento.id">
+                    {{ instrumento.name }}{{ instrumento.family ? ' (' + instrumento.family + ')' : '' }}
+                  </option>
+                }
+              </select>
+              @if (showError(fila.controls.id)) {
+                <span class="font-normal text-red-600">{{ errorText(fila.controls.id, 'Elige un instrumento.') }}</span>
+              }
+            </label>
+            <label class="flex w-24 flex-col gap-1 text-xs font-medium text-slate-600">
+              Cantidad
+              <input
+                type="number"
+                formControlName="quantity"
+                min="1"
+                [max]="maxQuantity"
+                class="rounded-md border border-slate-300 px-3 py-2 text-sm font-normal focus:border-indigo-500 focus:outline-none"
+                [class.border-red-500]="showError(fila.controls.quantity)"
+              />
+              @if (showError(fila.controls.quantity)) {
+                <span class="font-normal text-red-600">{{ errorText(fila.controls.quantity, 'Indica la cantidad.') }}</span>
+              }
+            </label>
+            <label class="mt-7 flex items-center gap-2 text-sm text-slate-700">
+              <input type="checkbox" formControlName="is_solo" class="h-4 w-4 rounded border-slate-300" />
+              Solista
+            </label>
+            <button
+              type="button"
+              class="mt-5 rounded-md border border-slate-300 px-3 py-2 text-sm text-slate-600 hover:bg-slate-100"
+              [attr.aria-label]="'Quitar instrumento ' + (i + 1)"
+              (click)="removeAt(instruments, i)"
+            >
+              Quitar
+            </button>
+          </div>
+        } @empty {
+          <p class="text-sm text-slate-500">Sin instrumentación.</p>
+        }
+        @if (arrayError(instruments); as mensaje) {
+          <p class="text-xs text-red-600" role="alert">{{ mensaje }}</p>
+        }
+        <button type="button" class="text-sm font-medium text-indigo-600 hover:underline" (click)="addInstrument()">
+          + Añadir instrumento
+        </button>
+      </fieldset>
+
+      <!-- Etiquetas -->
+      <fieldset class="space-y-3 rounded-lg border border-slate-200 bg-white p-6 shadow-sm" formArrayName="tags">
+        <legend class="px-1 text-sm font-semibold text-slate-900">Etiquetas</legend>
+        <div class="flex flex-wrap gap-2">
+          @for (etiqueta of tags.controls; track etiqueta; let i = $index) {
+            <div class="flex items-start gap-1">
+              <div class="flex flex-col gap-1">
+                <select
+                  [formControlName]="i"
+                  class="rounded-md border border-slate-300 px-2 py-1.5 text-sm focus:border-indigo-500 focus:outline-none"
+                  [class.border-red-500]="showError(etiqueta)"
+                  [attr.aria-label]="'Etiqueta ' + (i + 1)"
+                >
+                  <option [ngValue]="null" disabled>Selecciona…</option>
+                  @for (tag of catalogos.tags; track tag.id) {
+                    <option [ngValue]="tag.id">{{ tag.name }}</option>
+                  }
+                </select>
+                @if (showError(etiqueta)) {
+                  <span class="text-xs text-red-600">{{ errorText(etiqueta, 'Elige una etiqueta.') }}</span>
+                }
+              </div>
+              <button
+                type="button"
+                class="rounded-md px-2 py-1.5 text-sm text-slate-500 hover:bg-slate-100"
+                [attr.aria-label]="'Quitar etiqueta ' + (i + 1)"
+                (click)="removeAt(tags, i)"
+              >
+                ✕
+              </button>
+            </div>
+          } @empty {
+            <p class="text-sm text-slate-500">Sin etiquetas.</p>
+          }
+        </div>
+        @if (arrayError(tags); as mensaje) {
+          <p class="text-xs text-red-600" role="alert">{{ mensaje }}</p>
+        }
+        <button type="button" class="text-sm font-medium text-indigo-600 hover:underline" (click)="addTag()">
+          + Añadir etiqueta
+        </button>
+      </fieldset>
+
+      <!-- Metadatos -->
+      <fieldset
+        class="space-y-3 rounded-lg border border-slate-200 bg-white p-6 shadow-sm"
+        formArrayName="metadata"
+      >
+        <legend class="px-1 text-sm font-semibold text-slate-900">Otros datos</legend>
+        <p class="text-xs text-slate-500">
+          Pares clave–valor libres (p. ej. edición: Urtext). Los números, <code>true</code>/<code>false</code>
+          y el JSON se guardan con su tipo.
+        </p>
+        @for (fila of metadata.controls; track fila; let i = $index) {
+          <div class="flex flex-wrap items-start gap-2" [formGroupName]="i">
+            <label class="flex w-48 flex-col gap-1 text-xs font-medium text-slate-600">
+              Clave
+              <input
+                formControlName="key"
+                class="rounded-md border border-slate-300 px-3 py-2 text-sm font-normal focus:border-indigo-500 focus:outline-none"
+                [class.border-red-500]="showError(fila.controls.key)"
+              />
+              @if (showError(fila.controls.key)) {
+                <span class="font-normal text-red-600">{{ errorText(fila.controls.key, 'La clave es obligatoria.') }}</span>
+              }
+            </label>
+            <label class="flex min-w-48 flex-1 flex-col gap-1 text-xs font-medium text-slate-600">
+              Valor
+              <input
+                formControlName="value"
+                class="rounded-md border border-slate-300 px-3 py-2 text-sm font-normal focus:border-indigo-500 focus:outline-none"
+              />
+            </label>
+            <button
+              type="button"
+              class="mt-5 rounded-md border border-slate-300 px-3 py-2 text-sm text-slate-600 hover:bg-slate-100"
+              [attr.aria-label]="'Quitar dato ' + (i + 1)"
+              (click)="removeAt(metadata, i)"
+            >
+              Quitar
+            </button>
+          </div>
+        }
+        @if (arrayError(metadata); as mensaje) {
+          <p class="text-xs text-red-600" role="alert">{{ mensaje }}</p>
+        }
+        <button type="button" class="text-sm font-medium text-indigo-600 hover:underline" (click)="addMetadata()">
+          + Añadir dato
+        </button>
+      </fieldset>
+
+      <!-- Archivos -->
+      @if (canUpload()) {
+        <fieldset class="space-y-3 rounded-lg border border-slate-200 bg-white p-6 shadow-sm">
+          <legend class="px-1 text-sm font-semibold text-slate-900">Archivos</legend>
+
+          @if (piece(); as pieza) {
+            @if (pieza.files.length > 0) {
+              <ul class="space-y-1 text-sm text-slate-600">
+                @for (archivo of pieza.files; track archivo.id) {
+                  <li>
+                    ✓ {{ archivo.label }}
+                    <span class="text-xs text-slate-400">
+                      ({{ fileTypeLabels[archivo.fileType] }}, {{ fileSize(archivo.sizeBytes) }})
+                    </span>
+                  </li>
+                }
+              </ul>
+            }
+          }
+
+          <p class="text-xs text-slate-500">
+            Los archivos se suben al guardar, uno tras otro. Máximo 50 MB por archivo.
+          </p>
+
+          @for (fila of uploads.controls; track fila; let i = $index) {
+            @let estado = uploadState(fila);
+            <div class="space-y-2 rounded-md border border-slate-200 p-3" [formGroup]="fila">
+              <div class="grid gap-2 sm:grid-cols-6">
+                <label class="flex flex-col gap-1 text-xs font-medium text-slate-600 sm:col-span-2">
+                  Tipo
+                  <select
+                    formControlName="file_type"
+                    class="rounded-md border border-slate-300 px-2 py-2 text-sm font-normal focus:border-indigo-500 focus:outline-none"
+                  >
+                    @for (tipo of fileTypes; track tipo) {
+                      <option [ngValue]="tipo">{{ fileTypeLabels[tipo] }}</option>
+                    }
+                  </select>
+                </label>
+                <label class="flex flex-col gap-1 text-xs font-medium text-slate-600 sm:col-span-4">
+                  Archivo
+                  <input
+                    type="file"
+                    class="text-sm font-normal file:mr-3 file:rounded-md file:border-0 file:bg-indigo-50 file:px-3 file:py-1.5 file:text-indigo-700"
+                    [accept]="accept(fila.controls.file_type.value)"
+                    [disabled]="estado.status === 'uploading'"
+                    (change)="onFileSelected(fila, $event)"
+                  />
+                  @if (showError(fila.controls.file)) {
+                    <span class="font-normal text-red-600">{{ errorText(fila.controls.file, 'Elige un archivo.') }}</span>
+                  } @else if (uploadGroupError(fila); as mensaje) {
+                    <span class="font-normal text-red-600">{{ mensaje }}</span>
+                  }
+                </label>
+                <label class="flex flex-col gap-1 text-xs font-medium text-slate-600 sm:col-span-4">
+                  Etiqueta
+                  <input
+                    formControlName="label"
+                    placeholder="Ej. Partitura general"
+                    class="rounded-md border border-slate-300 px-3 py-2 text-sm font-normal focus:border-indigo-500 focus:outline-none"
+                    [class.border-red-500]="showError(fila.controls.label)"
+                  />
+                  @if (showError(fila.controls.label)) {
+                    <span class="font-normal text-red-600">{{ errorText(fila.controls.label, 'La etiqueta es obligatoria.') }}</span>
+                  }
+                </label>
+                <label class="mt-5 flex items-center gap-2 text-sm text-slate-700 sm:col-span-2">
+                  <input type="checkbox" formControlName="is_public" class="h-4 w-4 rounded border-slate-300" />
+                  Público
+                </label>
+              </div>
+
+              @switch (estado.status) {
+                @case ('uploading') {
+                  <div class="flex items-center gap-3" role="status">
+                    <progress
+                      class="h-2 flex-1 overflow-hidden rounded"
+                      max="100"
+                      [attr.value]="estado.percent"
+                      [attr.aria-label]="'Subiendo ' + fila.controls.label.value"
+                    ></progress>
+                    <span class="w-12 text-right text-xs text-slate-600">
+                      {{ estado.percent === null ? '…' : estado.percent + '%' }}
+                    </span>
+                  </div>
+                }
+                @case ('done') {
+                  <p class="text-xs text-emerald-700" role="status">Subido.</p>
+                }
+                @case ('error') {
+                  <p class="text-xs text-red-600" role="alert">{{ estado.error }}</p>
+                }
+              }
+
+              @if (estado.status !== 'uploading') {
+                <button
+                  type="button"
+                  class="text-xs text-slate-500 hover:text-red-600 hover:underline"
+                  (click)="removeUpload(i)"
+                >
+                  Quitar de la cola
+                </button>
+              }
+            </div>
+          }
+
+          <button
+            type="button"
+            class="text-sm font-medium text-indigo-600 hover:underline disabled:opacity-50"
+            [disabled]="saving()"
+            (click)="addUpload()"
+          >
+            + Añadir archivo
+          </button>
+        </fieldset>
+      }
+
+      <div class="flex flex-wrap justify-end gap-2">
         <a
-          [routerLink]="isEdit() ? ['/piezas', id()] : ['/piezas']"
+          [routerLink]="pieceUuid() ? ['/pieces', pieceUuid()] : ['/pieces']"
           class="rounded-md border border-slate-300 px-4 py-2 text-sm text-slate-700 hover:bg-slate-100"
         >
           Cancelar

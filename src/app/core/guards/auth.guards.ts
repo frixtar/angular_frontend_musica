@@ -12,7 +12,7 @@ export const authGuard: CanActivateFn = (_route, state) => {
 /** Para pantallas de invitado (login): un usuario con sesión va al catálogo. */
 export const guestGuard: CanActivateFn = () => {
   if (!inject(AuthService).isAuthenticated()) return true;
-  return inject(Router).createUrlTree(['/piezas']);
+  return inject(Router).createUrlTree(['/pieces']);
 };
 
 /**
@@ -22,6 +22,14 @@ export const guestGuard: CanActivateFn = () => {
 export function permissionGuard(...permissions: Permission[]): CanActivateFn {
   return () => {
     if (inject(AuthService).hasAllPermissions(permissions)) return true;
+    return inject(Router).createUrlTree(['/acceso-denegado']);
+  };
+}
+
+/** Exige al menos uno de los permisos indicados (p. ej. editar las propias o cualquiera). */
+export function anyPermissionGuard(...permissions: Permission[]): CanActivateFn {
+  return () => {
+    if (inject(AuthService).hasAnyPermission(permissions)) return true;
     return inject(Router).createUrlTree(['/acceso-denegado']);
   };
 }

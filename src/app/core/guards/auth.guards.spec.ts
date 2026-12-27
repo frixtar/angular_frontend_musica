@@ -11,8 +11,8 @@ import {
   UrlTree,
   provideRouter,
 } from '@angular/router';
-import { AuthService } from '../services/auth.service';
-import { authGuard, guestGuard, permissionGuard } from './auth.guards';
+import { signIn } from '../../../testing/auth-testing';
+import { anyPermissionGuard, authGuard, guestGuard, permissionGuard } from './auth.guards';
 
 describe('Guards de autenticación', () => {
   let http: HttpTestingController;
@@ -29,17 +29,7 @@ describe('Guards de autenticación', () => {
 
   afterEach(() => http.verify());
 
-  function signIn(permissions: string[]): void {
-    TestBed.inject(AuthService)
-      .login({ email: 'ana@example.test', password: 'secreto' })
-      .subscribe();
-    http.expectOne('/api/v1/login').flush({
-      token: 'token-prueba',
-      user: { id: 1, name: 'Ana', email: 'ana@example.test', roles: [], permissions },
-    });
-  }
-
-  function run(guard: CanActivateFn, url = '/piezas'): MaybeAsync<GuardResult> {
+  function run(guard: CanActivateFn, url = '/pieces'): MaybeAsync<GuardResult> {
     const route = new ActivatedRouteSnapshot();
     const state = { url } as RouterStateSnapshot;
     return TestBed.runInInjectionContext(() => guard(route, state));
@@ -51,29 +41,37 @@ describe('Guards de autenticación', () => {
   }
 
   it('authGuard redirige al login conservando la ruta pedida', () => {
-    expect(redirectOf(run(authGuard, '/piezas/3'))).toBe('/login?returnUrl=%2Fpiezas%2F3');
+    expect(redirectOf(run(authGuard, '/pieces/3'))).toBe('/login?returnUrl=%2Fpieces%2F3');
   });
 
   it('authGuard deja pasar con sesión', () => {
-    signIn([]);
+    signIn(http, []);
     expect(run(authGuard)).toBe(true);
   });
 
   it('guestGuard manda al catálogo a quien ya tiene sesión', () => {
     expect(run(guestGuard)).toBe(true);
-    signIn([]);
-    expect(redirectOf(run(guestGuard))).toBe('/piezas');
+    signIn(http, []);
+    expect(redirectOf(run(guestGuard))).toBe('/pieces');
   });
 
   it('permissionGuard exige todos los permisos', () => {
-    signIn(['pieces.view']);
-    expect(run(permissionGuard('pieces.view'))).toBe(true);
-    expect(redirectOf(run(permissionGuard('pieces.view', 'pieces.create')))).toBe(
+    signIn(http, ['piece:view']);
+    expect(run(permissionGuard('piece:view'))).toBe(true);
+    expect(redirectOf(run(permissionGuard('piece:view', 'piece:create')))).toBe(
+      '/acceso-denegado',
+    );
+  });
+
+  it('anyPermissionGuard deja pasar con uno solo de los permisos', () => {
+    signIn(http, ['piece:view', 'piece:update-own']);
+    expect(run(anyPermissionGuard('piece:update-any', 'piece:update-own'))).toBe(true);
+    expect(redirectOf(run(anyPermissionGuard('piece:update-any', 'piece:approve')))).toBe(
       '/acceso-denegado',
     );
   });
 
   it('permissionGuard deniega sin sesión', () => {
-    expect(redirectOf(run(permissionGuard('pieces.view')))).toBe('/acceso-denegado');
+    expect(redirectOf(run(permissionGuard('piece:view')))).toBe('/acceso-denegado');
   });
 });

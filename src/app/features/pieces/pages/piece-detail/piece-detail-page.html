@@ -1,5 +1,5 @@
-<section class="mx-auto max-w-2xl space-y-6">
-  <a routerLink="/piezas" class="text-sm text-indigo-600 hover:underline">← Volver al catálogo</a>
+<section class="mx-auto max-w-3xl space-y-6">
+  <a routerLink="/pieces" class="text-sm text-indigo-600 hover:underline">← Volver al catálogo</a>
 
   @if (loading()) {
     <p class="text-sm text-slate-500" role="status">Cargando pieza…</p>
@@ -8,33 +8,220 @@
       {{ mensaje }}
     </div>
   } @else if (piece(); as pieza) {
-    <article class="space-y-4 rounded-lg border border-slate-200 bg-white p-6 shadow-sm">
+    <article class="space-y-6 rounded-lg border border-slate-200 bg-white p-6 shadow-sm">
       <header class="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h1 class="text-2xl font-semibold text-slate-900">{{ pieza.title }}</h1>
-          <p class="text-slate-700">{{ pieza.author }} · {{ pieza.year }}</p>
+          @if (pieza.subtitle) {
+            <p class="text-lg text-slate-600">{{ pieza.subtitle }}</p>
+          }
         </div>
-        <span class="rounded-full bg-indigo-50 px-3 py-1 text-sm font-medium text-indigo-700">
-          {{ pieza.type | pieceTypeLabel }}
+        <span
+          class="rounded-full px-3 py-1 text-sm font-medium"
+          [class]="
+            pieza.status === 'published'
+              ? 'bg-emerald-50 text-emerald-700'
+              : 'bg-amber-50 text-amber-800'
+          "
+        >
+          {{ pieza.status | pieceStatusLabel }}
         </span>
       </header>
 
-      <dl class="grid gap-3 text-sm sm:grid-cols-2">
+      <!-- Ficha -->
+      <dl class="grid gap-x-6 gap-y-3 text-sm sm:grid-cols-3">
         <div>
-          <dt class="font-medium text-slate-500">Género</dt>
-          <dd class="text-slate-800">{{ pieza.genre || 'Sin especificar' }}</dd>
+          <dt class="font-medium text-slate-500">Número de catálogo</dt>
+          <dd class="text-slate-800">{{ pieza.catalogNumber || '—' }}</dd>
         </div>
         <div>
-          <dt class="font-medium text-slate-500">Registrada</dt>
+          <dt class="font-medium text-slate-500">Tonalidad</dt>
+          <dd class="text-slate-800">{{ pieza.musicalKey || '—' }}</dd>
+        </div>
+        <div>
+          <dt class="font-medium text-slate-500">Duración</dt>
           <dd class="text-slate-800">
+            @if (pieza.durationSeconds !== null) {
+              <time [attr.datetime]="'PT' + pieza.durationSeconds + 'S'">
+                {{ pieza.durationSeconds | duration }}
+              </time>
+            } @else {
+              —
+            }
+          </dd>
+        </div>
+        <div>
+          <dt class="font-medium text-slate-500">Dificultad</dt>
+          <dd class="text-slate-800">
+            {{ pieza.difficultyLevel ? difficultyLabel(pieza.difficultyLevel) : '—' }}
+          </dd>
+        </div>
+        <div>
+          <dt class="font-medium text-slate-500">Año de composición</dt>
+          <dd class="text-slate-800">{{ pieza.compositionYear ?? '—' }}</dd>
+        </div>
+        <div>
+          <dt class="font-medium text-slate-500">Género</dt>
+          <dd class="text-slate-800">
+            @if (pieza.genre; as genero) {
+              @if (genero.parent) {
+                <span class="text-slate-500">{{ genero.parent.name }} › </span>
+              }
+              {{ genero.name }}
+            } @else {
+              —
+            }
+          </dd>
+        </div>
+        <div>
+          <dt class="font-medium text-slate-500">Registrada por</dt>
+          <dd class="text-slate-800">
+            {{ pieza.createdBy?.name ?? '—' }} ·
             <time [attr.datetime]="pieza.createdAt">{{ pieza.createdAt.slice(0, 10) }}</time>
           </dd>
         </div>
-        <div class="sm:col-span-2">
-          <dt class="font-medium text-slate-500">Descripción</dt>
-          <dd class="whitespace-pre-line text-slate-800">{{ pieza.description || 'Sin descripción' }}</dd>
-        </div>
+        @if (pieza.approvedBy; as aprobador) {
+          <div>
+            <dt class="font-medium text-slate-500">Aprobada por</dt>
+            <dd class="text-slate-800">{{ aprobador.name }}</dd>
+          </div>
+        }
       </dl>
+
+      <!-- Compositores -->
+      <section aria-labelledby="compositores">
+        <h2 id="compositores" class="mb-2 font-semibold text-slate-900">Compositores</h2>
+        <ul class="space-y-1 text-sm">
+          @for (compositor of pieza.composers; track $index) {
+            <li class="flex flex-wrap items-baseline gap-2">
+              <span class="font-medium text-slate-800">{{ compositor.fullName }}</span>
+              @if (compositor.birthYear !== null || compositor.deathYear !== null) {
+                <span class="text-slate-500">
+                  ({{ compositor.birthYear ?? '?' }}–{{ compositor.deathYear ?? '' }})
+                </span>
+              }
+              <span class="rounded bg-indigo-50 px-1.5 py-0.5 text-xs text-indigo-700">
+                {{ roleLabel(compositor.contributionRole) }}
+              </span>
+            </li>
+          } @empty {
+            <li class="text-slate-500">Sin compositores registrados.</li>
+          }
+        </ul>
+      </section>
+
+      <!-- Instrumentos -->
+      <section aria-labelledby="instrumentos">
+        <h2 id="instrumentos" class="mb-2 font-semibold text-slate-900">Instrumentación</h2>
+        <ul class="flex flex-wrap gap-2 text-sm">
+          @for (instrumento of pieza.instruments; track instrumento.id) {
+            <li
+              class="flex items-center gap-1.5 rounded-md border px-2 py-1"
+              [class]="instrumento.isSolo ? 'border-indigo-300 bg-indigo-50' : 'border-slate-200'"
+            >
+              <span class="text-slate-800">{{ instrumento.name }}</span>
+              @if (instrumento.quantity > 1) {
+                <span class="text-slate-500" [attr.aria-label]="instrumento.quantity + ' intérpretes'">
+                  ×{{ instrumento.quantity }}
+                </span>
+              }
+              @if (instrumento.isSolo) {
+                <span class="rounded bg-indigo-600 px-1.5 text-xs font-medium text-white">Solista</span>
+              }
+            </li>
+          } @empty {
+            <li class="text-slate-500">Sin instrumentación registrada.</li>
+          }
+        </ul>
+      </section>
+
+      <!-- Etiquetas -->
+      @if (pieza.tags.length > 0) {
+        <section aria-labelledby="etiquetas">
+          <h2 id="etiquetas" class="mb-2 font-semibold text-slate-900">Etiquetas</h2>
+          <ul class="flex flex-wrap gap-1">
+            @for (etiqueta of pieza.tags; track etiqueta.id) {
+              <li class="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs text-slate-700">
+                {{ etiqueta.name }}
+              </li>
+            }
+          </ul>
+        </section>
+      }
+
+      <!-- Metadatos dinámicos -->
+      @if (metadataEntries().length > 0) {
+        <section aria-labelledby="metadatos">
+          <h2 id="metadatos" class="mb-2 font-semibold text-slate-900">Otros datos</h2>
+          <dl class="grid gap-x-6 gap-y-2 text-sm sm:grid-cols-2">
+            @for (dato of metadataEntries(); track dato.key) {
+              <div>
+                <dt class="font-medium text-slate-500">{{ dato.key }}</dt>
+                <dd class="break-words text-slate-800">{{ dato.value }}</dd>
+              </div>
+            }
+          </dl>
+        </section>
+      }
+
+      <!-- Archivos -->
+      <section aria-labelledby="archivos">
+        <h2 id="archivos" class="mb-2 font-semibold text-slate-900">Archivos</h2>
+        <ul class="divide-y divide-slate-100 rounded-md border border-slate-200">
+          @for (archivo of pieza.files; track archivo.id) {
+            <li class="space-y-2 p-3">
+              <div class="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <p class="font-medium text-slate-800">{{ archivo.label }}</p>
+                  <p class="text-xs text-slate-500">
+                    {{ fileTypeLabels[archivo.fileType] }} · {{ fileSize(archivo.sizeBytes) }} ·
+                    {{ archivo.isPublic ? 'Público' : 'Privado' }}
+                  </p>
+                </div>
+                <div class="flex gap-2">
+                  @if (isAudio(archivo) && !audioSources().has(archivo.id)) {
+                    <button
+                      type="button"
+                      class="rounded-md border border-slate-300 px-3 py-1.5 text-sm text-slate-700 hover:bg-slate-100 disabled:opacity-50"
+                      [disabled]="isBusy(archivo, 'play')"
+                      (click)="play(archivo)"
+                    >
+                      {{ isBusy(archivo, 'play') ? 'Preparando…' : 'Escuchar' }}
+                    </button>
+                  }
+                  <button
+                    type="button"
+                    class="rounded-md bg-indigo-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-indigo-700 disabled:opacity-50"
+                    [disabled]="isBusy(archivo, 'download')"
+                    [attr.aria-label]="'Descargar ' + archivo.label"
+                    (click)="download(archivo)"
+                  >
+                    {{ isBusy(archivo, 'download') ? 'Preparando…' : 'Descargar' }}
+                  </button>
+                </div>
+              </div>
+
+              @if (audioSources().get(archivo.id); as fuente) {
+                <audio
+                  controls
+                  autoplay
+                  preload="metadata"
+                  class="w-full"
+                  [src]="fuente"
+                  [attr.aria-label]="'Reproducir ' + archivo.label"
+                  (error)="onAudioError(archivo)"
+                ></audio>
+              }
+
+              @if (fileErrorFor(archivo); as mensaje) {
+                <p class="text-xs text-red-600" role="alert">{{ mensaje }}</p>
+              }
+            </li>
+          } @empty {
+            <li class="p-3 text-sm text-slate-500">Esta pieza no tiene archivos.</li>
+          }
+        </ul>
+      </section>
 
       @if (actionError(); as mensaje) {
         <div class="rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800" role="alert">
@@ -42,23 +229,28 @@
         </div>
       }
 
+      <!-- La API decide sobre esta pieza (abilities); el permiso, de forma general. -->
       <footer class="flex flex-wrap justify-end gap-2 border-t border-slate-100 pt-4">
-        <a
-          *appHasPermission="permissions.piecesUpdate"
-          [routerLink]="['/piezas', pieza.id, 'editar']"
-          class="rounded-md border border-slate-300 px-4 py-2 text-sm text-slate-700 hover:bg-slate-100"
-        >
-          Editar
-        </a>
-        <button
-          *appHasPermission="permissions.piecesDelete"
-          type="button"
-          class="rounded-md border border-red-300 px-4 py-2 text-sm text-red-700 hover:bg-red-50 disabled:opacity-50"
-          [disabled]="deleting()"
-          (click)="remove()"
-        >
-          {{ deleting() ? 'Eliminando…' : 'Eliminar' }}
-        </button>
+        @if (pieza.abilities.update) {
+          <a
+            *appHasPermission="editPermissions; mode: 'any'"
+            [routerLink]="['/pieces', pieza.id, 'edit']"
+            class="rounded-md border border-slate-300 px-4 py-2 text-sm text-slate-700 hover:bg-slate-100"
+          >
+            Editar
+          </a>
+        }
+        @if (pieza.abilities.delete) {
+          <button
+            *appHasPermission="deletePermissions; mode: 'any'"
+            type="button"
+            class="rounded-md border border-red-300 px-4 py-2 text-sm text-red-700 hover:bg-red-50 disabled:opacity-50"
+            [disabled]="deleting()"
+            (click)="remove()"
+          >
+            {{ deleting() ? 'Eliminando…' : 'Eliminar' }}
+          </button>
+        }
       </footer>
     </article>
   }

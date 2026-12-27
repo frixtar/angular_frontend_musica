@@ -9,7 +9,7 @@ import { RouterLink } from '@angular/router';
     <section class="mx-auto max-w-md space-y-4 text-center">
       <h1 class="text-2xl font-semibold text-slate-900">Acceso denegado</h1>
       <p class="text-sm text-slate-600">No tienes permiso para ver esta página.</p>
-      <a routerLink="/piezas" class="text-sm font-medium text-indigo-600 hover:underline">
+      <a routerLink="/pieces" class="text-sm font-medium text-indigo-600 hover:underline">
         Volver al catálogo
       </a>
     </section>

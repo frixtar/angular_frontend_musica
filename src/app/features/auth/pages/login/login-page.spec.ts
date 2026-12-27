@@ -3,17 +3,18 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { LoginPage, safeReturnUrl } from './login-page';
+import { LOGIN_URL, testAuthResponse } from '../../../../../testing/auth-testing';
 
 describe('safeReturnUrl', () => {
   it('acepta rutas internas', () => {
-    expect(safeReturnUrl('/piezas/3')).toBe('/piezas/3');
+    expect(safeReturnUrl('/pieces/3')).toBe('/pieces/3');
     expect(safeReturnUrl('/buscar?type=score')).toBe('/buscar?type=score');
   });
 
-  it.each([undefined, '', 'https://evil.test', '//evil.test', '/\\evil.test', 'piezas', '/login'])(
+  it.each([undefined, '', 'https://evil.test', '//evil.test', '/\\evil.test', 'pieces', '/login'])(
     'descarta "%s" y vuelve al catálogo',
     (value) => {
-      expect(safeReturnUrl(value)).toBe('/piezas');
+      expect(safeReturnUrl(value)).toBe('/pieces');
     },
   );
 });
@@ -51,7 +52,7 @@ describe('LoginPage', () => {
 
   it('no envía el formulario si es inválido', async () => {
     await submit();
-    http.expectNone('/api/v1/login');
+    http.expectNone(LOGIN_URL);
     expect(element.textContent).toContain('El correo es obligatorio.');
     expect(element.textContent).toContain('La contraseña es obligatoria.');
   });
@@ -62,7 +63,7 @@ describe('LoginPage', () => {
     type('input[type=password]', 'mala');
     await submit();
 
-    http.expectOne('/api/v1/login').flush(
+    http.expectOne(LOGIN_URL).flush(
       {
         message: 'Las credenciales no son correctas.',
         errors: { email: ['Las credenciales no son correctas.'] },
@@ -78,25 +79,19 @@ describe('LoginPage', () => {
 
     type('input[type=password]', 'secreto');
     await submit();
-    http.expectOne('/api/v1/login').flush({
-      token: 'token-prueba',
-      user: { id: 1, name: 'Ana', email: 'ana@example.test', roles: [], permissions: [] },
-    });
-    expect(navigate).toHaveBeenCalledWith('/piezas');
+    http.expectOne(LOGIN_URL).flush(testAuthResponse());
+    expect(navigate).toHaveBeenCalledWith('/pieces');
   });
 
   it('tras iniciar sesión navega al returnUrl interno', async () => {
     const navigate = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
-    fixture.componentRef.setInput('returnUrl', '/piezas/3');
+    fixture.componentRef.setInput('returnUrl', '/pieces/3');
     type('input[type=email]', 'ana@example.test');
     type('input[type=password]', 'secreto');
     await submit();
 
-    http.expectOne('/api/v1/login').flush({
-      token: 'token-prueba',
-      user: { id: 1, name: 'Ana', email: 'ana@example.test', roles: [], permissions: [] },
-    });
+    http.expectOne(LOGIN_URL).flush(testAuthResponse());
 
-    expect(navigate).toHaveBeenCalledWith('/piezas/3');
+    expect(navigate).toHaveBeenCalledWith('/pieces/3');
   });
 });

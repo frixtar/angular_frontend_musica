@@ -1,17 +1,11 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { ApiUser } from '../models/user.model';
+import { testApiUser } from '../../../testing/auth-testing';
 import { AuthService } from './auth.service';
 import { TokenStorageService } from './token-storage.service';
 
-const apiUser: ApiUser = {
-  id: 1,
-  name: 'Ana',
-  email: 'ana@example.test',
-  roles: ['editor'],
-  permissions: ['pieces.view', 'pieces.create'],
-};
+const apiUser = testApiUser(['piece:view', 'piece:create']);
 
 describe('AuthService', () => {
   let auth: AuthService;
@@ -36,23 +30,25 @@ describe('AuthService', () => {
       name = user.name;
     });
 
-    const request = http.expectOne('/api/v1/login');
+    const request = http.expectOne('/api/v1/auth/login');
     expect(request.request.method).toBe('POST');
     expect(request.request.body).toEqual({
       email: 'ana@example.test',
       password: 'secreto',
       device_name: 'biblioteca-musical-spa',
     });
-    request.flush({ token: 'token-prueba', user: apiUser });
+    request.flush({ data: apiUser, meta: { token: 'token-prueba', token_type: 'Bearer' } });
 
     expect(name).toBe('Ana');
     expect(auth.isAuthenticated()).toBe(true);
     expect(tokens.get()).toBe('token-prueba');
     expect(sessionStorage.getItem('biblioteca.token')).toBe('token-prueba');
-    expect(auth.hasPermission('pieces.create')).toBe(true);
-    expect(auth.hasPermission('pieces.delete')).toBe(false);
-    expect(auth.hasAllPermissions(['pieces.view', 'pieces.create'])).toBe(true);
-    expect(auth.hasAllPermissions(['pieces.view', 'pieces.delete'])).toBe(false);
+    expect(auth.hasPermission('piece:create')).toBe(true);
+    expect(auth.hasPermission('piece:delete-any')).toBe(false);
+    expect(auth.hasAllPermissions(['piece:view', 'piece:create'])).toBe(true);
+    expect(auth.hasAllPermissions(['piece:view', 'piece:delete-any'])).toBe(false);
+    expect(auth.hasAnyPermission(['piece:update-any', 'piece:create'])).toBe(true);
+    expect(auth.hasAnyPermission(['piece:update-any', 'piece:delete-any'])).toBe(false);
   });
 
   it('no guarda nada si el login falla', () => {
@@ -60,28 +56,31 @@ describe('AuthService', () => {
       .login({ email: 'ana@example.test', password: 'mala' })
       .subscribe({ error: () => undefined });
     http
-      .expectOne('/api/v1/login')
-      .flush({ message: 'Credenciales incorrectas' }, { status: 401, statusText: 'Unauthorized' });
+      .expectOne('/api/v1/auth/login')
+      .flush(
+        { message: 'Credenciales incorrectas', errors: { email: ['Credenciales incorrectas'] } },
+        { status: 422, statusText: 'Unprocessable Content' },
+      );
 
     expect(auth.isAuthenticated()).toBe(false);
     expect(tokens.get()).toBeNull();
   });
 
-  it('restaura la sesión con GET /me cuando hay token guardado', () => {
+  it('restaura la sesión con GET /auth/me cuando hay token guardado', () => {
     tokens.set('token-guardado');
     auth.restoreSession().subscribe();
-    http.expectOne('/api/v1/me').flush({ data: apiUser });
+    http.expectOne('/api/v1/auth/me').flush({ data: apiUser });
 
     expect(auth.user()?.email).toBe('ana@example.test');
   });
 
-  it('no llama a /me si no hay token', () => {
+  it('no llama a /auth/me si no hay token', () => {
     let completed = false;
     auth.restoreSession().subscribe(() => {
       completed = true;
     });
 
-    http.expectNone('/api/v1/me');
+    http.expectNone('/api/v1/auth/me');
     expect(completed).toBe(true);
     expect(auth.isAuthenticated()).toBe(false);
   });
@@ -90,7 +89,7 @@ describe('AuthService', () => {
     tokens.set('token-caducado');
     auth.restoreSession().subscribe();
     http
-      .expectOne('/api/v1/me')
+      .expectOne('/api/v1/auth/me')
       .flush({ message: 'Unauthenticated.' }, { status: 401, statusText: 'Unauthorized' });
 
     expect(auth.isAuthenticated()).toBe(false);
@@ -100,11 +99,11 @@ describe('AuthService', () => {
   it('cierra la sesión local aunque falle la revocación en la API', () => {
     tokens.set('token-guardado');
     auth.restoreSession().subscribe();
-    http.expectOne('/api/v1/me').flush({ data: apiUser });
+    http.expectOne('/api/v1/auth/me').flush({ data: apiUser });
 
     auth.logout().subscribe();
     http
-      .expectOne('/api/v1/logout')
+      .expectOne('/api/v1/auth/logout')
       .flush({ message: 'Server Error' }, { status: 500, statusText: 'Server Error' });
 
     expect(auth.isAuthenticated()).toBe(false);

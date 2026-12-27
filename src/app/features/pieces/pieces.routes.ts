@@ -1,10 +1,12 @@
 import { Routes } from '@angular/router';
-import { permissionGuard } from '../../core/guards/auth.guards';
-import { PERMISSIONS } from '../../core/models/user.model';
+import { anyPermissionGuard, permissionGuard } from '../../core/guards/auth.guards';
+import { PERMISSIONS, PIECE_UPDATE_PERMISSIONS } from '../../core/models/user.model';
 
 /**
- * Rutas de la feature de piezas: catálogo, detalle y formulario de registro.
- * El acceso a la feature (sesión + pieces.view) se comprueba en app.routes.ts.
+ * Rutas de la feature de piezas: catálogo, detalle y formulario.
+ * El acceso a la feature (sesión + piece:view) se comprueba en app.routes.ts.
+ * Que el usuario pueda editar *esta* pieza lo decide la API (bloque `abilities`
+ * y política `update`); aquí solo se exige un permiso de edición.
  */
 export const PIECES_ROUTES: Routes = [
   {
@@ -13,21 +15,21 @@ export const PIECES_ROUTES: Routes = [
     loadComponent: () => import('./pages/piece-list/piece-list-page').then((m) => m.PieceListPage),
   },
   {
-    path: 'nueva',
+    path: 'new',
     title: 'Nueva pieza',
-    canActivate: [permissionGuard(PERMISSIONS.piecesCreate)],
+    canActivate: [permissionGuard(PERMISSIONS.pieceCreate)],
     loadComponent: () => import('./pages/piece-form/piece-form-page').then((m) => m.PieceFormPage),
   },
   {
-    path: ':id',
+    path: ':uuid',
     title: 'Detalle de la pieza',
     loadComponent: () =>
       import('./pages/piece-detail/piece-detail-page').then((m) => m.PieceDetailPage),
   },
   {
-    path: ':id/editar',
+    path: ':uuid/edit',
     title: 'Editar pieza',
-    canActivate: [permissionGuard(PERMISSIONS.piecesUpdate)],
+    canActivate: [anyPermissionGuard(...PIECE_UPDATE_PERMISSIONS)],
     loadComponent: () => import('./pages/piece-form/piece-form-page').then((m) => m.PieceFormPage),
   },
 ];

@@ -4,7 +4,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { App } from './app';
 import { routes } from './app.routes';
-import { AuthService } from './core/services/auth.service';
+import { signIn } from '../testing/auth-testing';
 
 describe('App', () => {
   let fixture: ComponentFixture<App>;
@@ -29,14 +29,8 @@ describe('App', () => {
     );
   }
 
-  async function signIn(permissions: string[]): Promise<void> {
-    TestBed.inject(AuthService)
-      .login({ email: 'ana@example.test', password: 'secreto' })
-      .subscribe();
-    http.expectOne('/api/v1/login').flush({
-      token: 'token-prueba',
-      user: { id: 1, name: 'Ana', email: 'ana@example.test', roles: [], permissions },
-    });
+  async function signInWith(permissions: string[]): Promise<void> {
+    signIn(http, permissions);
     await fixture.whenStable();
   }
 
@@ -45,13 +39,13 @@ describe('App', () => {
   });
 
   it('con sesión muestra la navegación según los permisos', async () => {
-    await signIn(['pieces.view']);
+    await signInWith(['piece:view']);
     expect(navLinks()).toEqual(['Biblioteca Musical', 'Catálogo', 'Búsqueda']);
     expect((fixture.nativeElement as HTMLElement).textContent).toContain('Ana');
   });
 
-  it('muestra "Nueva pieza" solo con pieces.create', async () => {
-    await signIn(['pieces.view', 'pieces.create']);
+  it('muestra "Nueva pieza" solo con piece:create', async () => {
+    await signInWith(['piece:view', 'piece:create']);
     expect(navLinks()).toContain('Nueva pieza');
   });
 });

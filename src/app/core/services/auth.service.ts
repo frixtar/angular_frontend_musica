@@ -4,7 +4,7 @@ import { Observable, catchError, map, of, tap } from 'rxjs';
 import { API_BASE_URL } from '../config/api.config';
 import { ApiResource } from '../models/api.model';
 import {
-  ApiLoginResponse,
+  ApiAuthResponse,
   ApiUser,
   LoginCredentials,
   Permission,
@@ -36,17 +36,22 @@ export class AuthService {
     return user !== null && permissions.every((permission) => user.permissions.has(permission));
   }
 
+  hasAnyPermission(permissions: readonly Permission[]): boolean {
+    const user = this._user();
+    return user !== null && permissions.some((permission) => user.permissions.has(permission));
+  }
+
   login(credentials: LoginCredentials): Observable<User> {
     return this.http
-      .post<ApiLoginResponse>(`${this.apiUrl}/login`, {
+      .post<ApiAuthResponse>(`${this.apiUrl}/auth/login`, {
         email: credentials.email,
         password: credentials.password,
         device_name: DEVICE_NAME,
       })
       .pipe(
         map((response) => {
-          const user = toUser(response.user);
-          this.tokenStorage.set(response.token);
+          const user = toUser(response.data);
+          this.tokenStorage.set(response.meta.token);
           this._user.set(user);
           return user;
         }),
@@ -62,7 +67,7 @@ export class AuthService {
       this.clearSession();
       return of(undefined);
     }
-    return this.http.post<unknown>(`${this.apiUrl}/logout`, null).pipe(
+    return this.http.post<unknown>(`${this.apiUrl}/auth/logout`, null).pipe(
       map(() => undefined),
       catchError(() => of(undefined)),
       tap(() => this.clearSession()),
@@ -70,12 +75,12 @@ export class AuthService {
   }
 
   /**
-   * Recupera el usuario del token guardado (GET /me). Si el token ya no es
+   * Recupera el usuario del token guardado (GET /auth/me). Si el token ya no es
    * válido, se descarta. Nunca falla, para no bloquear el arranque de la app.
    */
   restoreSession(): Observable<void> {
     if (this.tokenStorage.get() === null) return of(undefined);
-    return this.http.get<ApiResource<ApiUser>>(`${this.apiUrl}/me`).pipe(
+    return this.http.get<ApiResource<ApiUser>>(`${this.apiUrl}/auth/me`).pipe(
       map((response) => {
         this._user.set(toUser(response.data));
       }),

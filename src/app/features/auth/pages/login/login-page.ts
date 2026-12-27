@@ -8,7 +8,7 @@ import { AuthService } from '../../../../core/services/auth.service';
 
 type LoginField = 'email' | 'password';
 
-const DEFAULT_REDIRECT = '/piezas';
+const DEFAULT_REDIRECT = '/pieces';
 
 @Component({
   selector: 'app-login-page',

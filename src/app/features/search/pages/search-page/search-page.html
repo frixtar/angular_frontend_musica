@@ -1,69 +1,103 @@
 <section class="space-y-6">
   <header>
     <h1 class="text-2xl font-semibold text-slate-900">Buscar piezas</h1>
-    <p class="text-sm text-slate-500">Filtra el catálogo por texto, tipo y rango de años.</p>
+    <p class="text-sm text-slate-500">
+      Filtra el catálogo por título, estado, género, compositor, instrumento o etiqueta.
+    </p>
   </header>
 
   <form
-    class="grid gap-4 rounded-lg border border-slate-200 bg-white p-4 shadow-sm sm:grid-cols-2 lg:grid-cols-4"
+    class="grid gap-4 rounded-lg border border-slate-200 bg-white p-4 shadow-sm sm:grid-cols-2 lg:grid-cols-3"
     role="search"
     [formGroup]="form"
     (ngSubmit)="retry()"
     novalidate
   >
     <label class="flex flex-col gap-1 text-sm font-medium text-slate-700 sm:col-span-2">
-      Título, autor, género o descripción
+      Título
       <input
         type="search"
         formControlName="search"
-        placeholder="Ej. Vivaldi, jazz…"
+        placeholder="Ej. Sonata, Réquiem…"
         class="rounded-md border border-slate-300 px-3 py-2 font-normal focus:border-indigo-500 focus:outline-none"
       />
-      @if (fieldError('search'); as mensaje) {
+      @if (searchError(); as mensaje) {
         <span class="text-xs font-normal text-red-600">{{ mensaje }}</span>
       }
     </label>
 
-    <label class="flex flex-col gap-1 text-sm font-medium text-slate-700 sm:col-span-2">
-      Tipo
+    <label class="flex flex-col gap-1 text-sm font-medium text-slate-700">
+      Estado
       <select
-        formControlName="type"
+        formControlName="status"
         class="rounded-md border border-slate-300 px-3 py-2 font-normal focus:border-indigo-500 focus:outline-none"
       >
         <option value="">Todos</option>
-        @for (tipo of types; track tipo) {
-          <option [value]="tipo">{{ typeLabels[tipo] }}</option>
+        @for (estado of statuses; track estado) {
+          <option [value]="estado">{{ statusLabels[estado] }}</option>
         }
       </select>
     </label>
 
-    <label class="flex flex-col gap-1 text-sm font-medium text-slate-700">
-      Año desde
-      <input
-        type="number"
-        formControlName="yearFrom"
-        class="rounded-md border border-slate-300 px-3 py-2 font-normal focus:border-indigo-500 focus:outline-none"
-        [class.border-red-500]="fieldError('yearFrom')"
-      />
-      @if (fieldError('yearFrom'); as mensaje) {
-        <span class="text-xs font-normal text-red-600">{{ mensaje }}</span>
-      }
-    </label>
+    @if (catalogs(); as catalogos) {
+      <label class="flex flex-col gap-1 text-sm font-medium text-slate-700">
+        Género
+        <select
+          formControlName="genreId"
+          class="rounded-md border border-slate-300 px-3 py-2 font-normal focus:border-indigo-500 focus:outline-none"
+        >
+          <option [ngValue]="null">Todos</option>
+          @for (genero of catalogos.genres; track genero.id) {
+            <option [ngValue]="genero.id">{{ genero.name }}</option>
+          }
+        </select>
+      </label>
 
-    <label class="flex flex-col gap-1 text-sm font-medium text-slate-700">
-      Año hasta
-      <input
-        type="number"
-        formControlName="yearTo"
-        class="rounded-md border border-slate-300 px-3 py-2 font-normal focus:border-indigo-500 focus:outline-none"
-        [class.border-red-500]="fieldError('yearTo')"
-      />
-      @if (fieldError('yearTo'); as mensaje) {
-        <span class="text-xs font-normal text-red-600">{{ mensaje }}</span>
-      }
-    </label>
+      <label class="flex flex-col gap-1 text-sm font-medium text-slate-700">
+        Compositor
+        <select
+          formControlName="composerId"
+          class="rounded-md border border-slate-300 px-3 py-2 font-normal focus:border-indigo-500 focus:outline-none"
+        >
+          <option [ngValue]="null">Todos</option>
+          @for (compositor of catalogos.composers; track compositor.id) {
+            <option [ngValue]="compositor.id">{{ composerLabel(compositor) }}</option>
+          }
+        </select>
+      </label>
 
-    <div class="flex items-end sm:col-span-2">
+      <label class="flex flex-col gap-1 text-sm font-medium text-slate-700">
+        Instrumento
+        <select
+          formControlName="instrumentId"
+          class="rounded-md border border-slate-300 px-3 py-2 font-normal focus:border-indigo-500 focus:outline-none"
+        >
+          <option [ngValue]="null">Todos</option>
+          @for (instrumento of catalogos.instruments; track instrumento.id) {
+            <option [ngValue]="instrumento.id">{{ instrumento.name }}</option>
+          }
+        </select>
+      </label>
+
+      <label class="flex flex-col gap-1 text-sm font-medium text-slate-700">
+        Etiqueta
+        <select
+          formControlName="tagId"
+          class="rounded-md border border-slate-300 px-3 py-2 font-normal focus:border-indigo-500 focus:outline-none"
+        >
+          <option [ngValue]="null">Todas</option>
+          @for (tag of catalogos.tags; track tag.id) {
+            <option [ngValue]="tag.id">{{ tag.name }}</option>
+          }
+        </select>
+      </label>
+    } @else if (catalogs() === null) {
+      <p class="text-sm text-amber-700 sm:col-span-2" role="status">
+        No se pudieron cargar los catálogos; solo está disponible la búsqueda por título y estado.
+      </p>
+    }
+
+    <div class="flex items-end">
       <button
         type="button"
         class="rounded-md border border-slate-300 px-4 py-2 text-sm text-slate-700 hover:bg-slate-100 disabled:opacity-50"
