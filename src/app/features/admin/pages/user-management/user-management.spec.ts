@@ -124,7 +124,7 @@ describe('UserManagement', () => {
   });
 
   it('filtra por estado con is_active', async () => {
-    const status = element.querySelectorAll<HTMLSelectElement>('form select')[1]!;
+    const status = element.querySelector<HTMLSelectElement>('select[formcontrolname="status"]')!;
     status.value = 'inactive';
     status.dispatchEvent(new Event('change'));
     await wait(USER_SEARCH_DEBOUNCE_MS + 20);
@@ -132,6 +132,25 @@ describe('UserManagement', () => {
     const request = expectList();
     expect(request.request.params.get('is_active')).toBe('0');
     request.flush(paginated([USERS[2]!]));
+  });
+
+  it('las pestañas de rol filtran por rol y marcan la activa', async () => {
+    const tab = (label: string) =>
+      [
+        ...element.querySelectorAll<HTMLButtonElement>('[aria-label="Filtrar por rol"] button'),
+      ].find((button) => button.textContent?.trim() === label)!;
+    expect(tab('Todos').getAttribute('aria-pressed')).toBe('true');
+
+    tab('Bibliotecario').click();
+    await wait(USER_SEARCH_DEBOUNCE_MS + 20);
+    await settle();
+    const request = expectList();
+    expect(request.request.params.get('role')).toBe('librarian');
+    expect(request.request.params.get('page')).toBe('1');
+    request.flush(paginated([USERS[1]!]));
+    await settle();
+    expect(tab('Bibliotecario').getAttribute('aria-pressed')).toBe('true');
+    expect(tab('Todos').getAttribute('aria-pressed')).toBe('false');
   });
 
   it('cambia el rol con PUT y actualiza la fila', async () => {
@@ -189,15 +208,13 @@ describe('UserManagement', () => {
     dialogButton('Cambiar a administrador').click();
     await settle();
 
-    http
-      .expectOne(`${USERS_URL}/2/roles`)
-      .flush(
-        {
-          message: 'Error',
-          errors: { roles: ['No puedes dejar el sistema sin administradores.'] },
-        },
-        { status: 422, statusText: 'Unprocessable Content' },
-      );
+    http.expectOne(`${USERS_URL}/2/roles`).flush(
+      {
+        message: 'Error',
+        errors: { roles: ['No puedes dejar el sistema sin administradores.'] },
+      },
+      { status: 422, statusText: 'Unprocessable Content' },
+    );
     await settle();
 
     expect(select.value).toBe('reader');

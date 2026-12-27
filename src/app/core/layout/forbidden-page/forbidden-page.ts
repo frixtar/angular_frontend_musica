@@ -1,17 +1,23 @@
 import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { Icon } from '../../../shared/components/icon/icon';
 
 @Component({
   selector: 'app-forbidden-page',
-  imports: [RouterLink],
+  imports: [RouterLink, Icon],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <section class="mx-auto max-w-md space-y-4 text-center">
-      <h1 class="text-2xl font-semibold text-slate-900">Acceso denegado</h1>
-      <p class="text-sm text-slate-600">No tienes permiso para ver esta página.</p>
-      <a routerLink="/pieces" class="text-sm font-medium text-indigo-600 hover:underline">
-        Volver al catálogo
-      </a>
+    <section class="page-container flex flex-col items-center gap-gutter-md py-section text-center">
+      <span
+        class="flex size-14 items-center justify-center rounded-md bg-error-container text-on-error-container"
+        aria-hidden="true"
+      >
+        <app-icon name="lock" [size]="28" />
+      </span>
+      <p class="font-mono text-mono-sm text-text-muted" aria-hidden="true">ERROR 403</p>
+      <h1 class="text-headline-lg">Acceso denegado</h1>
+      <p class="max-w-md text-body-md text-text-secondary">No tienes permiso para ver esta página.</p>
+      <a routerLink="/pieces" class="btn btn-primary">Volver al catálogo</a>
     </section>
   `,
 })

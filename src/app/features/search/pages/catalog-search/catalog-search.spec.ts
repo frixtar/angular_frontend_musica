@@ -123,7 +123,7 @@ describe('CatalogSearch', () => {
     expect(element.querySelector<HTMLInputElement>('input[aria-label="Año desde"]')?.value).toBe(
       '1800',
     );
-    expect(select('Con archivo de tipo').value).toBe('audio');
+    expect(select('Tipo de archivo').value).toBe('audio');
     expect(element.textContent).toContain('13–14 de 14 piezas');
     expect(element.querySelectorAll('app-piece-card')).toHaveLength(2);
     expect(element.textContent).toContain('Limpiar (3)');
@@ -165,7 +165,7 @@ describe('CatalogSearch', () => {
     await flushSearch();
 
     choose(select('Compositor'), 'Clara Schumann');
-    choose(select('Dificultad'), 'Avanzado');
+    choose(select('Nivel de dificultad'), 'Avanzado');
     await wait(SEARCH_DEBOUNCE_MS + 50);
     await harness.fixture.whenStable();
 

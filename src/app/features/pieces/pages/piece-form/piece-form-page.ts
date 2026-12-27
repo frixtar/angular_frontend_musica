@@ -66,6 +66,7 @@ import { AuthService } from '../../../../core/services/auth.service';
 import { CatalogService, Catalogs } from '../../../../core/services/catalog.service';
 import { PieceService } from '../../../../core/services/piece.service';
 import { formatDuration, parseDuration } from '../../../../core/utils/duration';
+import { Icon } from '../../../../shared/components/icon/icon';
 import {
   durationValidator,
   integerValidator,
@@ -119,7 +120,7 @@ const PENDING_UPLOAD: UploadState = { status: 'pending', percent: null, error: n
  */
 @Component({
   selector: 'app-piece-form-page',
-  imports: [ReactiveFormsModule, RouterLink],
+  imports: [ReactiveFormsModule, RouterLink, Icon],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './piece-form-page.html',
 })

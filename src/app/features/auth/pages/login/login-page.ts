@@ -5,6 +5,7 @@ import { Router } from '@angular/router';
 import { errorMessage, isValidationError } from '../../../../core/http/api-error';
 import { fieldErrorMessage } from '../../../../core/forms/field-error';
 import { AuthService } from '../../../../core/services/auth.service';
+import { Icon } from '../../../../shared/components/icon/icon';
 
 type LoginField = 'email' | 'password';
 
@@ -12,7 +13,7 @@ const DEFAULT_REDIRECT = '/pieces';
 
 @Component({
   selector: 'app-login-page',
-  imports: [ReactiveFormsModule],
+  imports: [Icon, ReactiveFormsModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './login-page.html',
 })
@@ -25,6 +26,19 @@ export class LoginPage {
 
   protected readonly submitting = signal(false);
   protected readonly error = signal<string | null>(null);
+  protected readonly showPassword = signal(false);
+
+  /** Pentagramas decorativos del panel editorial (solo presentación). */
+  protected readonly staffLines = [0, 1, 2, 3, 4];
+  protected readonly staves = [
+    { y: 140, bars: [180, 390], notes: [{ x: 120, step: 2, accent: false }, { x: 245, step: 1, accent: true }, { x: 315, step: 3, accent: false }] },
+    { y: 420, bars: [220, 460], notes: [{ x: 140, step: 2, accent: false }, { x: 340, step: 1, accent: false }, { x: 515, step: 3, accent: true }] },
+    { y: 710, bars: [150, 410], notes: [{ x: 270, step: 2, accent: false }, { x: 480, step: 1, accent: false }] },
+  ] as const;
+
+  protected togglePassword(): void {
+    this.showPassword.update((visible) => !visible);
+  }
 
   protected readonly form = inject(FormBuilder).nonNullable.group({
     email: ['', [Validators.required, Validators.email, Validators.maxLength(255)]],

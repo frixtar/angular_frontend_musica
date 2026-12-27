@@ -1,105 +1,118 @@
-<section class="space-y-6">
-  <header>
-    <h1 class="text-2xl font-semibold text-slate-900">Usuarios</h1>
-    <p class="text-sm text-slate-500">
-      Asigna roles y activa o desactiva cuentas. Desactivar una cuenta cierra sus sesiones al momento.
-    </p>
-  </header>
-
-  <form
-    class="grid gap-3 rounded-lg border border-slate-200 bg-white p-4 shadow-sm sm:grid-cols-[minmax(0,1fr)_12rem_12rem_auto]"
-    role="search"
-    [formGroup]="filtersForm"
-    (submit)="$event.preventDefault()"
-  >
-    <label class="flex flex-col gap-1 text-xs font-medium text-slate-600">
-      Buscar
-      <input
-        type="search"
-        formControlName="search"
-        placeholder="Nombre o correo"
-        class="rounded-md border border-slate-300 px-3 py-2 text-sm font-normal text-slate-800"
-      />
-    </label>
-    <label class="flex flex-col gap-1 text-xs font-medium text-slate-600">
-      Rol
-      <select
-        formControlName="role"
-        class="rounded-md border border-slate-300 px-2 py-2 text-sm font-normal text-slate-800"
-      >
-        <option value="">Todos</option>
-        @for (rol of roleNames; track rol) {
-          <option [value]="rol">{{ roleLabels[rol] }}</option>
-        }
-      </select>
-    </label>
-    <label class="flex flex-col gap-1 text-xs font-medium text-slate-600">
-      Estado
-      <select
-        formControlName="status"
-        class="rounded-md border border-slate-300 px-2 py-2 text-sm font-normal text-slate-800"
-      >
-        <option value="">Todos</option>
-        <option value="active">Activos</option>
-        <option value="inactive">Desactivados</option>
-      </select>
-    </label>
-    <div class="flex items-end">
-      <button
-        type="button"
-        class="rounded-md border border-slate-300 px-3 py-2 text-sm text-slate-700 hover:bg-slate-100"
-        (click)="clearFilters()"
-      >
-        Limpiar
-      </button>
+<section class="page-band">
+  <div class="page-container flex flex-col gap-gutter-lg py-gutter-lg">
+    <div class="flex flex-col gap-gutter-xs">
+      <h1 class="text-headline-lg">Usuarios y roles</h1>
+      <p class="max-w-2xl text-body-md text-text-secondary">
+        Asigna roles y activa o desactiva cuentas. Desactivar una cuenta cierra sus sesiones al momento.
+      </p>
     </div>
-  </form>
 
-  @if (error(); as mensaje) {
-    <div
-      class="flex items-center justify-between gap-4 rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800"
-      role="alert"
+    <form
+      class="flex flex-col gap-gutter-md xl:flex-row xl:items-center xl:justify-between"
+      role="search"
+      [formGroup]="filtersForm"
+      (submit)="$event.preventDefault()"
     >
+      <div class="flex flex-wrap gap-gutter-xs" role="group" aria-label="Filtrar por rol">
+        <button
+          type="button"
+          class="tab-pill"
+          [attr.aria-pressed]="roleFilter() === ''"
+          (click)="setRoleFilter('')"
+        >
+          Todos
+        </button>
+        @for (rol of roleNames; track rol) {
+          <button
+            type="button"
+            class="tab-pill"
+            [attr.aria-pressed]="roleFilter() === rol"
+            (click)="setRoleFilter(rol)"
+          >
+            {{ roleLabels[rol] }}
+          </button>
+        }
+      </div>
+
+      <div class="flex flex-wrap items-center gap-gutter-sm">
+        <label class="relative min-w-64 flex-1">
+          <span class="sr-only">Buscar por nombre o correo</span>
+          <app-icon
+            name="search"
+            [size]="18"
+            class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-text-muted"
+          />
+          <input
+            type="search"
+            formControlName="search"
+            placeholder="Buscar por nombre o correo…"
+            class="input bg-surface pl-10"
+          />
+        </label>
+        <label>
+          <span class="sr-only">Estado de la cuenta</span>
+          <select formControlName="status" class="input bg-surface">
+            <option value="">Todos los estados</option>
+            <option value="active">Activos</option>
+            <option value="inactive">Desactivados</option>
+          </select>
+        </label>
+        <button type="button" class="btn btn-secondary" (click)="clearFilters()">Limpiar</button>
+      </div>
+    </form>
+  </div>
+</section>
+
+<section class="page-container flex flex-col gap-gutter-lg py-gutter-xl">
+  @if (error(); as mensaje) {
+    <div class="alert-error" role="alert">
       <span>{{ mensaje }}</span>
-      <button type="button" class="font-medium underline" (click)="retry()">Reintentar</button>
+      <button type="button" class="btn btn-secondary btn-sm" (click)="retry()">Reintentar</button>
     </div>
   }
 
   @if (paginationMeta(); as meta) {
-    <p class="text-sm text-slate-600" aria-live="polite">
+    <p class="text-body-md text-text-secondary tabular-nums" aria-live="polite">
       {{ meta.total }} usuario{{ meta.total === 1 ? '' : 's' }}
     </p>
 
-    <div
-      class="overflow-x-auto rounded-lg border border-slate-200 bg-white shadow-sm"
-      [class.opacity-60]="loading()"
-      [attr.aria-busy]="loading()"
-    >
-      <table class="min-w-full divide-y divide-slate-200 text-sm">
+    <div class="card overflow-x-auto transition-opacity" [class.opacity-60]="loading()" [attr.aria-busy]="loading()">
+      <table class="table-std min-w-[760px]">
         <caption class="sr-only">Usuarios de la biblioteca</caption>
-        <thead class="bg-slate-50 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">
+        <thead>
           <tr>
-            <th scope="col" class="px-4 py-3">Usuario</th>
-            <th scope="col" class="px-4 py-3">Rol</th>
-            <th scope="col" class="px-4 py-3">Cuenta activa</th>
-            <th scope="col" class="px-4 py-3">Alta</th>
+            <th scope="col">Usuario</th>
+            <th scope="col">Rol asignado</th>
+            <th scope="col">Estado de cuenta</th>
+            <th scope="col">Fecha de registro</th>
           </tr>
         </thead>
-        <tbody class="divide-y divide-slate-100">
+        <tbody>
           @for (usuario of users(); track usuario.id) {
-            <tr [class.bg-slate-50]="!usuario.isActive">
-              <td class="px-4 py-3">
-                <p class="font-medium text-slate-900">
-                  {{ usuario.name }}
-                  @if (isSelf(usuario)) {
-                    <span class="ml-1 rounded bg-indigo-100 px-1.5 text-xs font-medium text-indigo-700">tú</span>
-                  }
-                </p>
-                <p class="text-xs text-slate-500">{{ usuario.email }}</p>
+            <tr class="transition-colors hover:bg-surface" [class.bg-surface]="!usuario.isActive">
+              <td>
+                <div class="flex items-center gap-gutter-sm">
+                  <span
+                    class="flex size-9 shrink-0 items-center justify-center rounded-full text-label-md"
+                    [class]="usuario.isActive ? 'bg-primary text-on-primary' : 'bg-surface-muted text-text-muted'"
+                    aria-hidden="true"
+                  >
+                    {{ initials(usuario.name) }}
+                  </span>
+                  <div class="min-w-0">
+                    <p class="flex items-center gap-gutter-xs text-label-lg" [class.text-text-muted]="!usuario.isActive">
+                      {{ usuario.name }}
+                      @if (isSelf(usuario)) {
+                        <span class="badge badge-primary px-1.5 py-0">tú</span>
+                      }
+                    </p>
+                    <p class="truncate text-body-sm text-text-secondary">{{ usuario.email }}</p>
+                  </div>
+                </div>
               </td>
-              <td class="px-4 py-3">
+              <td>
                 <select
-                  class="rounded-md border border-slate-300 px-2 py-1.5 text-sm disabled:bg-slate-100 disabled:text-slate-500"
+                  [class]="'role-select ' + roleTone(usuario)"
                   [attr.aria-label]="'Rol de ' + usuario.name"
                   [disabled]="isSelf(usuario) || busyUserId() === usuario.id"
                   [title]="isSelf(usuario) ? 'No puedes cambiar tu propio rol' : ''"
@@ -111,43 +124,46 @@
                     </option>
                   }
                   @for (rol of roleNames; track rol) {
-                    <option
-                      [value]="rol"
-                      [selected]="usuario.roles.length === 1 && usuario.roles[0] === rol"
-                    >
+                    <option [value]="rol" [selected]="usuario.roles.length === 1 && usuario.roles[0] === rol">
                       {{ roleLabels[rol] }}
                     </option>
                   }
                 </select>
               </td>
-              <td class="px-4 py-3">
-                <button
-                  type="button"
-                  role="switch"
-                  class="relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
-                  [class.bg-emerald-500]="usuario.isActive"
-                  [class.bg-slate-300]="!usuario.isActive"
-                  [attr.aria-checked]="usuario.isActive"
-                  [attr.aria-label]="'Cuenta activa de ' + usuario.name"
-                  [disabled]="isSelf(usuario) || busyUserId() === usuario.id"
-                  (click)="toggleActive(usuario)"
-                >
+              <td>
+                <div class="flex items-center gap-gutter-sm">
+                  <button
+                    type="button"
+                    role="switch"
+                    class="relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-50"
+                    [class.bg-success]="usuario.isActive"
+                    [class.bg-border-subtle]="!usuario.isActive"
+                    [attr.aria-checked]="usuario.isActive"
+                    [attr.aria-label]="'Cuenta activa de ' + usuario.name"
+                    [disabled]="isSelf(usuario) || busyUserId() === usuario.id"
+                    (click)="toggleActive(usuario)"
+                  >
+                    <span
+                      class="inline-block size-4 rounded-full bg-surface-card shadow transition-transform"
+                      [class.translate-x-[18px]]="usuario.isActive"
+                      [class.translate-x-0.5]="!usuario.isActive"
+                      aria-hidden="true"
+                    ></span>
+                  </button>
                   <span
-                    class="inline-block h-5 w-5 rounded-full bg-white shadow transition-transform"
-                    [class.translate-x-5]="usuario.isActive"
-                    [class.translate-x-0.5]="!usuario.isActive"
-                    aria-hidden="true"
-                  ></span>
-                </button>
-                <span class="ml-2 text-xs text-slate-500">{{ usuario.isActive ? 'Activa' : 'Desactivada' }}</span>
+                    [class]="usuario.isActive ? 'text-label-md text-success' : 'text-label-md text-text-muted'"
+                  >
+                    {{ usuario.isActive ? 'Activa' : 'Desactivada' }}
+                  </span>
+                </div>
               </td>
-              <td class="whitespace-nowrap px-4 py-3 text-slate-700">
+              <td class="whitespace-nowrap text-body-md text-text-secondary tabular-nums">
                 <time [attr.datetime]="usuario.createdAt">{{ usuario.createdAt | date: 'dd/MM/yyyy' }}</time>
               </td>
             </tr>
           } @empty {
             <tr>
-              <td colspan="4" class="px-4 py-8 text-center text-slate-500">
+              <td colspan="4" class="py-section text-center text-body-md text-text-secondary">
                 No hay usuarios con estos filtros.
               </td>
             </tr>
@@ -163,7 +179,7 @@
       (pageChange)="goToPage($event)"
     />
   } @else if (loading()) {
-    <p class="text-sm text-slate-500" role="status">Cargando usuarios…</p>
+    <p class="text-body-md text-text-secondary" role="status">Cargando usuarios…</p>
   }
 </section>
 

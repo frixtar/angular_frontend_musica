@@ -19,10 +19,12 @@ import {
   PIECE_UPDATE_PERMISSIONS,
 } from '../../../../core/models/user.model';
 import { PieceService } from '../../../../core/services/piece.service';
+import { initialsOf } from '../../../../core/utils/initials';
 import { safeHttpUrl } from '../../../../core/utils/safe-url';
 import { HasPermissionDirective } from '../../../../shared/directives/has-permission.directive';
 import { DurationPipe } from '../../../../shared/pipes/duration.pipe';
-import { PieceStatusLabelPipe } from '../../../../shared/pipes/piece-status-label.pipe';
+import { Icon } from '../../../../shared/components/icon/icon';
+import { StatusBadge } from '../../../../shared/components/status-badge/status-badge';
 
 /** Acción en curso sobre un archivo: descargarlo o preparar su reproducción. */
 interface FileAction {
@@ -33,7 +35,7 @@ interface FileAction {
 /** Ficha completa de una pieza (`/pieces/:uuid`) con sus archivos. */
 @Component({
   selector: 'app-piece-detail-page',
-  imports: [RouterLink, HasPermissionDirective, DurationPipe, PieceStatusLabelPipe],
+  imports: [RouterLink, HasPermissionDirective, DurationPipe, Icon, StatusBadge],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './piece-detail-page.html',
 })
@@ -51,6 +53,7 @@ export class PieceDetailPage {
   protected readonly roleLabel = contributionRoleLabel;
   protected readonly difficultyLabel = difficultyLabel;
   protected readonly fileSize = formatFileSize;
+  protected readonly initials = initialsOf;
 
   protected readonly piece = signal<Piece | null>(null);
   protected readonly loading = signal(true);
@@ -63,6 +66,11 @@ export class PieceDetailPage {
   protected readonly fileAction = signal<FileAction | null>(null);
   protected readonly fileError = signal<{ fileId: number; message: string } | null>(null);
   private fileRequest: Subscription | null = null;
+
+  /** Nombres sin repetir (un compositor puede figurar con varios roles). */
+  protected readonly composerNames = computed(() =>
+    [...new Set((this.piece()?.composers ?? []).map((composer) => composer.fullName))].join(', '),
+  );
 
   protected readonly metadataEntries = computed(() => {
     const metadata = this.piece()?.metadata ?? {};

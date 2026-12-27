@@ -51,6 +51,7 @@ import { PERMISSIONS } from '../../../../core/models/user.model';
 import { AuthService } from '../../../../core/services/auth.service';
 import { CatalogService, Catalogs } from '../../../../core/services/catalog.service';
 import { PieceService } from '../../../../core/services/piece.service';
+import { Icon } from '../../../../shared/components/icon/icon';
 import { Paginator } from '../../../../shared/components/paginator/paginator';
 import { PieceCard } from '../../../../shared/components/piece-card/piece-card';
 import { HasPermissionDirective } from '../../../../shared/directives/has-permission.directive';
@@ -90,7 +91,7 @@ function yearRangeValidator(group: AbstractControl): ValidationErrors | null {
  */
 @Component({
   selector: 'app-catalog-search',
-  imports: [ReactiveFormsModule, RouterLink, PieceCard, Paginator, HasPermissionDirective],
+  imports: [ReactiveFormsModule, RouterLink, Icon, PieceCard, Paginator, HasPermissionDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './catalog-search.html',
 })

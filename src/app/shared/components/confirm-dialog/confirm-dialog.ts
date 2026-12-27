@@ -7,6 +7,7 @@ import {
   output,
   viewChild,
 } from '@angular/core';
+import { Icon } from '../icon/icon';
 
 /**
  * Diálogo de confirmación modal (role="alertdialog"). Se monta con @if cuando
@@ -15,11 +16,12 @@ import {
  */
 @Component({
   selector: 'app-confirm-dialog',
+  imports: [Icon],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { '(document:keydown.escape)': 'cancel()' },
   template: `
     <div
-      class="fixed inset-0 z-40 flex items-center justify-center bg-slate-900/40 p-4"
+      class="fixed inset-0 z-50 flex items-center justify-center bg-primary/40 p-gutter-md"
       (click)="cancel()"
     >
       <div
@@ -27,18 +29,31 @@ import {
         aria-modal="true"
         aria-labelledby="confirm-dialog-title"
         aria-describedby="confirm-dialog-message"
-        class="w-full max-w-md space-y-4 rounded-lg bg-white p-6 shadow-xl"
+        class="card flex w-full max-w-md flex-col gap-gutter-md p-gutter-lg shadow-xl"
         (click)="$event.stopPropagation()"
       >
-        <h2 id="confirm-dialog-title" class="text-lg font-semibold text-slate-900">
-          {{ title() }}
-        </h2>
-        <p id="confirm-dialog-message" class="text-sm text-slate-600">{{ message() }}</p>
-        <div class="flex justify-end gap-2">
+        <div class="flex items-start gap-gutter-md">
+          <span
+            class="flex size-10 shrink-0 items-center justify-center rounded-full"
+            [class]="
+              tone() === 'danger'
+                ? 'bg-error-container text-on-error-container'
+                : 'bg-primary-container text-on-primary-container'
+            "
+            aria-hidden="true"
+          >
+            <app-icon [name]="tone() === 'danger' ? 'alert' : 'info'" />
+          </span>
+          <div class="flex flex-col gap-gutter-xs">
+            <h2 id="confirm-dialog-title" class="text-headline-md">{{ title() }}</h2>
+            <p id="confirm-dialog-message" class="text-body-md text-text-secondary">{{ message() }}</p>
+          </div>
+        </div>
+        <div class="flex justify-end gap-gutter-sm">
           <button
             #cancelButton
             type="button"
-            class="rounded-md border border-slate-300 px-4 py-2 text-sm text-slate-700 hover:bg-slate-100 disabled:opacity-50"
+            class="btn btn-secondary"
             [disabled]="busy()"
             (click)="cancel()"
           >
@@ -46,11 +61,9 @@ import {
           </button>
           <button
             type="button"
-            class="rounded-md px-4 py-2 text-sm font-medium text-white disabled:opacity-50"
-            [class.bg-red-600]="tone() === 'danger'"
-            [class.hover:bg-red-700]="tone() === 'danger'"
-            [class.bg-indigo-600]="tone() === 'primary'"
-            [class.hover:bg-indigo-700]="tone() === 'primary'"
+            class="btn"
+            [class.btn-danger-solid]="tone() === 'danger'"
+            [class.btn-primary]="tone() === 'primary'"
             [disabled]="busy()"
             (click)="confirmed.emit()"
           >

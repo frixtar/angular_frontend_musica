@@ -1,60 +1,74 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { Piece } from '../../../core/models/piece.model';
-import { DurationPipe } from '../../pipes/duration.pipe';
-import { PieceStatusLabelPipe } from '../../pipes/piece-status-label.pipe';
+import { Piece, difficultyLabel } from '../../../core/models/piece.model';
+import { formatDuration } from '../../../core/utils/duration';
+import { Icon } from '../icon/icon';
+import { StatusBadge } from '../status-badge/status-badge';
 
 @Component({
   selector: 'app-piece-card',
-  imports: [RouterLink, DurationPipe, PieceStatusLabelPipe],
+  imports: [RouterLink, Icon, StatusBadge],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'block' },
   template: `
     @let item = piece();
     <article
-      class="flex h-full flex-col gap-2 rounded-lg border border-slate-200 bg-white p-4 shadow-sm"
+      class="card flex h-full flex-col justify-between gap-gutter-md p-gutter-lg transition-colors duration-150 hover:border-primary"
     >
-      <div class="flex items-start justify-between gap-2">
+      <div class="flex flex-col gap-gutter-sm">
+        <div class="flex flex-wrap items-center justify-between gap-gutter-sm">
+          @if (item.genre) {
+            <span class="badge badge-primary">{{ item.genre.name }}</span>
+          }
+          @if (item.status !== 'published') {
+            <app-status-badge [status]="item.status" />
+          }
+          @if (item.catalogNumber) {
+            <span class="ml-auto font-mono text-mono-sm text-text-muted tabular-nums">
+              {{ item.catalogNumber }}
+            </span>
+          }
+        </div>
         <div>
-          <h2 class="font-semibold text-slate-900">
-            <a [routerLink]="['/pieces', item.id]" class="hover:text-indigo-700 hover:underline">
+          <h2 class="text-title-md text-balance text-on-surface">
+            <a [routerLink]="['/pieces', item.id]" class="hover:underline focus-visible:underline">
               {{ item.title }}
             </a>
           </h2>
           @if (item.subtitle) {
-            <p class="text-sm text-slate-500">{{ item.subtitle }}</p>
+            <p class="text-body-sm text-text-muted">{{ item.subtitle }}</p>
+          }
+          @if (composerNames()) {
+            <p class="text-body-sm text-text-secondary">{{ composerNames() }}</p>
           }
         </div>
-        @if (item.status !== 'published') {
-          <span
-            class="shrink-0 rounded-full bg-amber-50 px-2 py-0.5 text-xs font-medium text-amber-800"
-          >
-            {{ item.status | pieceStatusLabel }}
-          </span>
+        @if (details().length > 0) {
+          <p class="flex flex-wrap items-center gap-x-gutter-sm text-body-sm text-text-muted tabular-nums">
+            @for (detalle of details(); track $index) {
+              @if (!$first) {
+                <span aria-hidden="true">·</span>
+              }
+              <span>{{ detalle }}</span>
+            }
+          </p>
         }
       </div>
-      @if (composerNames()) {
-        <p class="text-sm text-slate-700">{{ composerNames() }}</p>
-      }
-      <p class="flex flex-wrap gap-x-3 text-xs uppercase tracking-wide text-slate-500">
-        @if (item.genre) {
-          <span>{{ item.genre.name }}</span>
-        }
-        @if (item.durationSeconds !== null) {
-          <span>{{ item.durationSeconds | duration }}</span>
-        }
-        @if (item.filesCount > 0) {
-          <span>{{ item.filesCount }} archivo{{ item.filesCount === 1 ? '' : 's' }}</span>
-        }
-      </p>
-      @if (item.tags.length > 0) {
-        <ul class="flex flex-wrap gap-1">
-          @for (tag of item.tags; track tag.id) {
-            <li class="rounded bg-slate-100 px-1.5 py-0.5 text-xs text-slate-600">
-              {{ tag.name }}
-            </li>
+      @if (item.tags.length > 0 || item.filesCount > 0) {
+        <footer
+          class="flex items-center justify-between gap-gutter-sm border-t border-border-subtle pt-gutter-sm"
+        >
+          <ul class="flex flex-wrap gap-gutter-xs">
+            @for (tag of item.tags; track tag.id) {
+              <li class="badge badge-neutral rounded-base">{{ tag.name }}</li>
+            }
+          </ul>
+          @if (item.filesCount > 0) {
+            <span class="flex shrink-0 items-center gap-gutter-xs text-label-md text-text-secondary">
+              <app-icon name="file" [size]="16" />
+              {{ item.filesCount }} archivo{{ item.filesCount === 1 ? '' : 's' }}
+            </span>
           }
-        </ul>
+        </footer>
       }
     </article>
   `,
@@ -66,4 +80,15 @@ export class PieceCard {
   protected readonly composerNames = computed(() =>
     [...new Set(this.piece().composers.map((composer) => composer.fullName))].join(', '),
   );
+
+  /** Año, tonalidad, dificultad y duración, en ese orden y solo si existen. */
+  protected readonly details = computed(() => {
+    const item = this.piece();
+    return [
+      item.compositionYear === null ? null : String(item.compositionYear),
+      item.musicalKey,
+      item.difficultyLevel === null ? null : difficultyLabel(item.difficultyLevel),
+      item.durationSeconds === null ? null : formatDuration(item.durationSeconds),
+    ].filter((value): value is string => value !== null && value !== '');
+  });
 }

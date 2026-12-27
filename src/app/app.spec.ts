@@ -26,8 +26,13 @@ describe('App', () => {
   afterEach(() => http.verify());
 
   function navLinks(): string[] {
+    // Texto que se anuncia: sin las partes decorativas (aria-hidden).
     return Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('nav a')).map(
-      (link) => link.textContent?.trim() ?? '',
+      (link) => {
+        const visible = link.cloneNode(true) as HTMLElement;
+        visible.querySelectorAll('[aria-hidden="true"]').forEach((hidden) => hidden.remove());
+        return visible.textContent?.replace(/\s+/g, ' ').trim() ?? '';
+      },
     );
   }
 
@@ -46,9 +51,9 @@ describe('App', () => {
     expect((fixture.nativeElement as HTMLElement).textContent).toContain('Ana');
   });
 
-  it('muestra "Nueva pieza" solo con piece:create', async () => {
+  it('muestra "Registrar pieza" solo con piece:create', async () => {
     await signInWith(['piece:view', 'piece:create']);
-    expect(navLinks()).toContain('Nueva pieza');
+    expect(navLinks()).toContain('Registrar pieza');
   });
   it('muestra Moderación y Usuarios solo con piece:approve y user:manage', async () => {
     await signInWith(['piece:view', 'piece:approve', 'user:manage']);

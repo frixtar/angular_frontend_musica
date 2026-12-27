@@ -32,7 +32,9 @@ import {
 } from '../../../../core/models/user.model';
 import { AuthService } from '../../../../core/services/auth.service';
 import { NotificationService } from '../../../../core/services/notification.service';
+import { initialsOf } from '../../../../core/utils/initials';
 import { ConfirmDialog } from '../../../../shared/components/confirm-dialog/confirm-dialog';
+import { Icon } from '../../../../shared/components/icon/icon';
 import { Paginator } from '../../../../shared/components/paginator/paginator';
 import {
   AdminUserFilters,
@@ -85,7 +87,7 @@ function sameFilters(a: AdminUserFilters, b: AdminUserFilters): boolean {
  */
 @Component({
   selector: 'app-user-management',
-  imports: [DatePipe, ReactiveFormsModule, Paginator, ConfirmDialog],
+  imports: [DatePipe, ReactiveFormsModule, Icon, Paginator, ConfirmDialog],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './user-management.html',
 })
@@ -181,6 +183,25 @@ export class UserManagement {
 
   protected clearFilters(): void {
     this.filtersForm.reset();
+  }
+
+  /** Rol elegido en las pestañas de filtro (sin debounce, para marcar la activa). */
+  protected readonly roleFilter = toSignal(this.filtersForm.controls.role.valueChanges, {
+    initialValue: this.filtersForm.controls.role.value,
+  });
+
+  protected setRoleFilter(role: RoleName | ''): void {
+    this.filtersForm.controls.role.setValue(role);
+  }
+
+  /** Color del selector de rol, como en la matriz del diseño. */
+  protected roleTone(user: User): string {
+    if (user.roles.length !== 1) return 'role-mixed';
+    return `role-${user.roles[0]}`;
+  }
+
+  protected initials(name: string): string {
+    return initialsOf(name);
   }
 
   /**

@@ -26,7 +26,9 @@ import {
 import { NotificationService } from '../../../../core/services/notification.service';
 import { PieceService } from '../../../../core/services/piece.service';
 import { ConfirmDialog } from '../../../../shared/components/confirm-dialog/confirm-dialog';
+import { Icon } from '../../../../shared/components/icon/icon';
 import { Paginator } from '../../../../shared/components/paginator/paginator';
+import { StatusBadge } from '../../../../shared/components/status-badge/status-badge';
 import { DurationPipe } from '../../../../shared/pipes/duration.pipe';
 
 export type ModerationAction = 'approve' | 'archive';
@@ -42,7 +44,7 @@ interface PendingAction {
  */
 @Component({
   selector: 'app-moderation-queue',
-  imports: [DatePipe, RouterLink, Paginator, ConfirmDialog, DurationPipe],
+  imports: [DatePipe, RouterLink, Icon, Paginator, ConfirmDialog, DurationPipe, StatusBadge],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './moderation-queue.html',
   host: { '(document:keydown.escape)': 'onEscape()' },

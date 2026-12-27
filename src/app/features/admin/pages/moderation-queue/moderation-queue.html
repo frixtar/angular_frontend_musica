@@ -1,87 +1,109 @@
-<section class="space-y-6">
-  <header>
-    <h1 class="text-2xl font-semibold text-slate-900">Cola de moderación</h1>
-    <p class="text-sm text-slate-500">
-      Piezas enviadas a revisión. Al aprobarlas se publican; al archivarlas salen de la cola.
-    </p>
-  </header>
+<section class="page-band">
+  <div class="page-container flex flex-col justify-between gap-gutter-md py-gutter-lg md:flex-row md:items-end">
+    <div class="flex flex-col gap-gutter-xs">
+      <h1 class="text-headline-lg">Moderación de piezas</h1>
+      <p class="max-w-2xl text-body-md text-text-secondary">
+        Piezas enviadas a revisión. Al aprobarlas se publican en el catálogo; al archivarlas salen de la cola.
+      </p>
+    </div>
+    @if (paginationMeta(); as meta) {
+      <div class="card flex min-w-52 items-center gap-gutter-md px-gutter-lg py-gutter-md">
+        <span class="flex size-10 items-center justify-center rounded-base bg-accent-container text-on-accent-container" aria-hidden="true">
+          <app-icon name="clock" />
+        </span>
+        <p class="text-label-md text-text-secondary" aria-live="polite">
+          <span class="block text-headline-lg text-on-surface tabular-nums">{{ meta.total }}</span> pieza{{ meta.total === 1 ? '' : 's' }} pendiente{{ meta.total === 1 ? '' : 's' }}
+        </p>
+      </div>
+    }
+  </div>
+</section>
 
+<section class="page-container flex flex-col gap-gutter-lg py-gutter-xl">
   @if (error(); as mensaje) {
-    <div
-      class="flex items-center justify-between gap-4 rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800"
-      role="alert"
-    >
+    <div class="alert-error" role="alert">
       <span>{{ mensaje }}</span>
-      <button type="button" class="font-medium underline" (click)="retry()">Reintentar</button>
+      <button type="button" class="btn btn-secondary btn-sm" (click)="retry()">Reintentar</button>
     </div>
   }
 
   @if (paginationMeta(); as meta) {
-    <p class="text-sm text-slate-600" aria-live="polite">
-      {{ meta.total }} pieza{{ meta.total === 1 ? '' : 's' }} pendiente{{ meta.total === 1 ? '' : 's' }}
-    </p>
-
     @if (pieces().length === 0) {
-      <div class="rounded-lg border border-dashed border-slate-300 p-8 text-center text-slate-500">
+      <div class="flex flex-col items-center gap-gutter-sm rounded-md border border-dashed border-border-subtle bg-surface-card p-section text-center text-body-md text-text-secondary">
+        <app-icon name="check-circle" [size]="28" class="text-success" />
         No hay piezas pendientes de revisión. ¡Cola al día!
       </div>
     } @else {
       <div
-        class="overflow-x-auto rounded-lg border border-slate-200 bg-white shadow-sm"
+        class="card overflow-x-auto transition-opacity"
         [class.opacity-60]="loading()"
         [attr.aria-busy]="loading()"
       >
-        <table class="min-w-full divide-y divide-slate-200 text-sm">
+        <table class="table-std min-w-[860px]">
           <caption class="sr-only">Piezas pendientes de revisión</caption>
-          <thead class="bg-slate-50 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">
+          <thead>
             <tr>
-              <th scope="col" class="px-4 py-3">Pieza</th>
-              <th scope="col" class="px-4 py-3">Compositores</th>
-              <th scope="col" class="px-4 py-3">Enviada por</th>
-              <th scope="col" class="px-4 py-3">Fecha</th>
-              <th scope="col" class="px-4 py-3 text-center">Archivos</th>
-              <th scope="col" class="px-4 py-3 text-right">Acciones</th>
+              <th scope="col">Obra</th>
+              <th scope="col">Género</th>
+              <th scope="col">Subida por</th>
+              <th scope="col">Archivos</th>
+              <th scope="col">Estado</th>
+              <th scope="col" class="text-right">Acciones</th>
             </tr>
           </thead>
-          <tbody class="divide-y divide-slate-100">
+          <tbody>
             @for (pieza of pieces(); track pieza.id) {
-              <tr [class.bg-indigo-50]="previewId() === pieza.id">
-                <td class="px-4 py-3">
-                  <p class="font-medium text-slate-900">{{ pieza.title }}</p>
-                  @if (pieza.subtitle) {
-                    <p class="text-xs text-slate-500">{{ pieza.subtitle }}</p>
-                  }
+              <tr
+                class="transition-colors hover:bg-surface"
+                [class.bg-primary-container]="previewId() === pieza.id"
+              >
+                <td class="max-w-xs">
+                  <p class="text-label-lg text-on-surface">{{ pieza.title }}</p>
+                  <p class="truncate text-body-sm text-text-secondary">
+                    {{ composers(pieza) || pieza.subtitle || '—' }}
+                  </p>
                 </td>
-                <td class="px-4 py-3 text-slate-700">{{ composers(pieza) || '—' }}</td>
-                <td class="px-4 py-3 text-slate-700">{{ pieza.createdBy?.name ?? '—' }}</td>
-                <td class="whitespace-nowrap px-4 py-3 text-slate-700">
-                  <time [attr.datetime]="pieza.createdAt">{{ pieza.createdAt | date: 'dd/MM/yyyy' }}</time>
+                <td class="text-body-md">{{ pieza.genre?.name ?? '—' }}</td>
+                <td>
+                  <p class="text-body-md">{{ pieza.createdBy?.name ?? '—' }}</p>
+                  <time class="text-body-sm text-text-muted tabular-nums" [attr.datetime]="pieza.createdAt">
+                    {{ pieza.createdAt | date: 'dd/MM/yyyy' }}
+                  </time>
                 </td>
-                <td class="px-4 py-3 text-center text-slate-700">{{ pieza.filesCount }}</td>
-                <td class="px-4 py-3">
-                  <div class="flex justify-end gap-2">
+                <td>
+                  <span class="inline-flex items-center gap-gutter-xs text-body-md text-text-secondary tabular-nums">
+                    <app-icon name="file" [size]="16" />
+                    {{ pieza.filesCount }}
+                  </span>
+                </td>
+                <td><app-status-badge [status]="pieza.status" /></td>
+                <td>
+                  <div class="flex items-center justify-end gap-gutter-xs">
                     <button
                       type="button"
-                      class="rounded-md border border-slate-300 px-3 py-1.5 text-xs text-slate-700 hover:bg-slate-100"
+                      class="btn btn-secondary btn-icon"
                       [attr.aria-label]="'Vista previa de ' + pieza.title"
+                      [attr.aria-pressed]="previewId() === pieza.id"
                       (click)="openPreview(pieza)"
                     >
-                      Vista previa
+                      <app-icon name="eye" [size]="18" />
                     </button>
                     <button
                       type="button"
-                      class="rounded-md bg-emerald-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-emerald-700"
+                      class="btn btn-success btn-sm"
                       [attr.aria-label]="'Aprobar ' + pieza.title"
                       (click)="ask(pieza, 'approve')"
                     >
+                      <app-icon name="check" [size]="16" />
                       Aprobar
                     </button>
                     <button
                       type="button"
-                      class="rounded-md border border-red-300 px-3 py-1.5 text-xs font-medium text-red-700 hover:bg-red-50"
+                      class="btn btn-secondary btn-sm"
                       [attr.aria-label]="'Archivar ' + pieza.title"
                       (click)="ask(pieza, 'archive')"
                     >
+                      <app-icon name="archive" [size]="16" />
                       Archivar
                     </button>
                   </div>
@@ -100,143 +122,142 @@
       (pageChange)="goToPage($event)"
     />
   } @else if (loading()) {
-    <p class="text-sm text-slate-500" role="status">Cargando la cola…</p>
+    <p class="text-body-md text-text-secondary" role="status">Cargando la cola…</p>
   }
 </section>
 
 <!-- Vista previa rápida -->
 @if (previewId() !== null) {
-  <div class="fixed inset-0 z-30 flex justify-end bg-slate-900/30" (click)="closePreview()">
+  <div class="fixed inset-0 z-40 flex justify-end bg-primary/30" (click)="closePreview()">
     <aside
       role="dialog"
       aria-modal="true"
       aria-labelledby="vista-previa-titulo"
-      class="flex h-full w-full max-w-lg flex-col overflow-y-auto bg-white shadow-xl"
+      class="flex h-full w-full flex-col overflow-y-auto border-l border-border-subtle bg-surface-card shadow-xl lg:w-[420px]"
       (click)="$event.stopPropagation()"
     >
-      <div class="flex items-start justify-between gap-4 border-b border-slate-200 p-5">
-        <div>
-          <p class="text-xs font-medium uppercase tracking-wide text-amber-700">Pendiente de revisión</p>
-          <h2 id="vista-previa-titulo" class="text-lg font-semibold text-slate-900">
+      <div class="flex items-start justify-between gap-gutter-md border-b border-border-subtle p-gutter-lg">
+        <div class="flex flex-col gap-gutter-xs">
+          <span class="badge badge-accent badge-dot self-start">En revisión editorial</span>
+          <h2 id="vista-previa-titulo" class="text-headline-md">
             {{ preview()?.title ?? 'Vista previa' }}
           </h2>
           @if (preview()?.subtitle; as subtitulo) {
-            <p class="text-sm text-slate-500">{{ subtitulo }}</p>
+            <p class="text-body-sm text-text-secondary">{{ subtitulo }}</p>
           }
         </div>
         <button
           #closePreviewButton
           type="button"
-          class="rounded-md px-2 py-1 text-slate-500 hover:bg-slate-100"
+          class="btn btn-secondary btn-icon"
           aria-label="Cerrar vista previa"
           (click)="closePreview()"
         >
-          ✕
+          <app-icon name="close" [size]="18" />
         </button>
       </div>
 
-      <div class="flex-1 space-y-5 p-5 text-sm">
+      <div class="flex flex-1 flex-col gap-gutter-lg p-gutter-lg text-body-md">
         @if (previewLoading()) {
-          <p class="text-slate-500" role="status">Cargando…</p>
+          <p class="text-text-secondary" role="status">Cargando…</p>
         } @else if (previewError(); as mensaje) {
-          <p class="text-red-700" role="alert">{{ mensaje }}</p>
+          <p class="alert-error" role="alert">{{ mensaje }}</p>
         } @else if (preview(); as pieza) {
-          <dl class="grid grid-cols-2 gap-3">
-            <div>
-              <dt class="text-xs text-slate-500">Enviada por</dt>
-              <dd class="text-slate-800">{{ pieza.createdBy?.name ?? '—' }}</dd>
+          <dl class="grid grid-cols-2 gap-gutter-md rounded-base bg-surface p-gutter-md">
+            <div class="detail-item">
+              <dt>Enviada por</dt>
+              <dd>{{ pieza.createdBy?.name ?? '—' }}</dd>
             </div>
-            <div>
-              <dt class="text-xs text-slate-500">Género</dt>
-              <dd class="text-slate-800">{{ pieza.genre?.name ?? '—' }}</dd>
+            <div class="detail-item">
+              <dt>Género</dt>
+              <dd>{{ pieza.genre?.name ?? '—' }}</dd>
             </div>
-            <div>
-              <dt class="text-xs text-slate-500">Año</dt>
-              <dd class="text-slate-800">{{ pieza.compositionYear ?? '—' }}</dd>
+            <div class="detail-item">
+              <dt>Año</dt>
+              <dd class="tabular-nums">{{ pieza.compositionYear ?? '—' }}</dd>
             </div>
-            <div>
-              <dt class="text-xs text-slate-500">Tonalidad</dt>
-              <dd class="text-slate-800">{{ pieza.musicalKey ?? '—' }}</dd>
+            <div class="detail-item">
+              <dt>Tonalidad</dt>
+              <dd>{{ pieza.musicalKey ?? '—' }}</dd>
             </div>
-            <div>
-              <dt class="text-xs text-slate-500">Duración</dt>
-              <dd class="text-slate-800">{{ (pieza.durationSeconds | duration) || '—' }}</dd>
+            <div class="detail-item">
+              <dt>Duración</dt>
+              <dd class="tabular-nums">{{ (pieza.durationSeconds | duration) || '—' }}</dd>
             </div>
-            <div>
-              <dt class="text-xs text-slate-500">Dificultad</dt>
-              <dd class="text-slate-800">
-                {{ pieza.difficultyLevel ? difficultyLabel(pieza.difficultyLevel) : '—' }}
-              </dd>
+            <div class="detail-item">
+              <dt>Dificultad</dt>
+              <dd>{{ pieza.difficultyLevel ? difficultyLabel(pieza.difficultyLevel) : '—' }}</dd>
             </div>
           </dl>
 
-          <div>
-            <h3 class="mb-1 text-xs font-semibold uppercase tracking-wide text-slate-500">Autoría</h3>
-            <ul class="space-y-1">
+          <div class="flex flex-col gap-gutter-sm">
+            <h3 class="text-label-sm uppercase text-text-muted">Autoría</h3>
+            <ul class="flex flex-col gap-gutter-xs">
               @for (compositor of pieza.composers; track $index) {
-                <li>{{ compositor.fullName }} · <span class="text-slate-500">{{ roleLabel(compositor.contributionRole) }}</span></li>
+                <li class="flex items-center justify-between gap-gutter-sm">
+                  {{ compositor.fullName }}
+                  <span class="badge badge-neutral">{{ roleLabel(compositor.contributionRole) }}</span>
+                </li>
               } @empty {
-                <li class="text-slate-500">Sin compositores.</li>
+                <li class="text-text-secondary">Sin compositores.</li>
               }
             </ul>
           </div>
 
           @if (pieza.instruments.length > 0) {
-            <div>
-              <h3 class="mb-1 text-xs font-semibold uppercase tracking-wide text-slate-500">Instrumentación</h3>
-              <p>
-                @for (instrumento of pieza.instruments; track instrumento.id; let ultimo = $last) {
-                  {{ instrumento.name }}{{ instrumento.quantity > 1 ? ' ×' + instrumento.quantity : '' }}{{ instrumento.isSolo ? ' (solista)' : '' }}{{ ultimo ? '' : ', ' }}
+            <div class="flex flex-col gap-gutter-sm">
+              <h3 class="text-label-sm uppercase text-text-muted">Instrumentación</h3>
+              <ul class="flex flex-wrap gap-gutter-xs">
+                @for (instrumento of pieza.instruments; track instrumento.id) {
+                  <li [class]="instrumento.isSolo ? 'badge badge-accent' : 'badge badge-neutral'">
+                    {{ instrumento.name }}{{ instrumento.quantity > 1 ? ' ×' + instrumento.quantity : '' }}{{ instrumento.isSolo ? ' · solista' : '' }}
+                  </li>
                 }
-              </p>
+              </ul>
             </div>
           }
 
           @if (pieza.tags.length > 0) {
-            <div class="flex flex-wrap gap-1">
+            <ul class="flex flex-wrap gap-gutter-xs" aria-label="Etiquetas">
               @for (tag of pieza.tags; track tag.id) {
-                <span class="rounded bg-slate-100 px-2 py-0.5 text-xs text-slate-700">{{ tag.name }}</span>
+                <li class="badge badge-primary">{{ tag.name }}</li>
               }
-            </div>
+            </ul>
           }
 
-          <div>
-            <h3 class="mb-1 text-xs font-semibold uppercase tracking-wide text-slate-500">Archivos</h3>
-            <ul class="space-y-1">
+          <div class="flex flex-col gap-gutter-sm">
+            <h3 class="text-label-sm uppercase text-text-muted">Documentos para revisar</h3>
+            <ul class="flex flex-col gap-gutter-xs">
               @for (archivo of pieza.files; track archivo.id) {
-                <li>
-                  {{ archivo.label }}
-                  <span class="text-xs text-slate-500">
-                    ({{ fileTypeLabels[archivo.fileType] }}, {{ fileSize(archivo.sizeBytes) }})
+                <li class="flex items-center gap-gutter-sm rounded-base border border-border-subtle p-gutter-sm">
+                  <app-icon name="file" [size]="18" class="text-text-secondary" />
+                  <span class="min-w-0 flex-1 truncate text-label-lg">{{ archivo.label }}</span>
+                  <span class="text-body-sm text-text-muted tabular-nums">
+                    {{ fileTypeLabels[archivo.fileType] }}, {{ fileSize(archivo.sizeBytes) }}
                   </span>
                 </li>
               } @empty {
-                <li class="text-slate-500">Sin archivos.</li>
+                <li class="text-text-secondary">Sin archivos.</li>
               }
             </ul>
           </div>
 
-          <a [routerLink]="['/pieces', pieza.id]" class="inline-block font-medium text-indigo-600 hover:underline">
-            Ver ficha completa →
+          <a [routerLink]="['/pieces', pieza.id]" class="flex items-center gap-gutter-xs self-start text-label-lg text-on-accent-container hover:underline">
+            Ver ficha completa
+            <app-icon name="chevron-right" [size]="16" />
           </a>
         }
       </div>
 
       @if (preview(); as pieza) {
-        <div class="flex justify-end gap-2 border-t border-slate-200 p-5">
-          <button
-            type="button"
-            class="rounded-md border border-red-300 px-4 py-2 text-sm font-medium text-red-700 hover:bg-red-50"
-            (click)="ask(pieza, 'archive')"
-          >
-            Archivar
-          </button>
-          <button
-            type="button"
-            class="rounded-md bg-emerald-600 px-4 py-2 text-sm font-medium text-white hover:bg-emerald-700"
-            (click)="ask(pieza, 'approve')"
-          >
+        <div class="flex flex-col gap-gutter-sm border-t border-border-subtle p-gutter-lg">
+          <button type="button" class="btn btn-success w-full py-2.5" (click)="ask(pieza, 'approve')">
+            <app-icon name="check-circle" [size]="18" />
             Aprobar y publicar
+          </button>
+          <button type="button" class="btn btn-secondary w-full py-2.5" (click)="ask(pieza, 'archive')">
+            <app-icon name="archive" [size]="18" />
+            Archivar
           </button>
         </div>
       }

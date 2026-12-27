@@ -20,7 +20,9 @@ import { filter } from 'rxjs';
 import { PERMISSIONS, roleLabel } from '../../models/user.model';
 import { AuthService } from '../../services/auth.service';
 import { NotificationService } from '../../services/notification.service';
+import { initialsOf } from '../../utils/initials';
 import { HasPermissionDirective } from '../../../shared/directives/has-permission.directive';
+import { Icon } from '../../../shared/components/icon/icon';
 import { ToastContainer } from '../toast-container/toast-container';
 
 /**
@@ -29,7 +31,14 @@ import { ToastContainer } from '../toast-container/toast-container';
  */
 @Component({
   selector: 'app-main-layout',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, HasPermissionDirective, ToastContainer],
+  imports: [
+    RouterOutlet,
+    RouterLink,
+    RouterLinkActive,
+    HasPermissionDirective,
+    Icon,
+    ToastContainer,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './main-layout.html',
   host: {
@@ -57,24 +66,32 @@ export class MainLayout {
   protected readonly userMenuOpen = signal(false);
   protected readonly loggingOut = signal(false);
 
-  protected readonly initials = computed(() => {
-    const words = (this.user()?.name ?? '').trim().split(/\s+/).filter(Boolean);
-    return words
-      .slice(0, 2)
-      .map((word) => word[0]?.toUpperCase() ?? '')
-      .join('');
-  });
+  protected readonly initials = computed(() => initialsOf(this.user()?.name ?? ''));
   protected readonly roles = computed(() => (this.user()?.roles ?? []).map(roleLabel).join(', '));
+
+  /** Rol principal para la etiqueta de la barra (el de más privilegios). */
+  protected readonly primaryRole = computed(() => {
+    const roles = this.user()?.roles ?? [];
+    const order = ['admin', 'librarian', 'collaborator', 'reader'];
+    const main = order.find((role) => roles.includes(role)) ?? roles[0];
+    return main === undefined ? null : { name: main, label: roleLabel(main) };
+  });
+
+  /** Las páginas de acceso (login) ocupan la pantalla completa, sin barra. */
+  protected readonly fullPage = signal(false);
 
   private readonly userMenu = viewChild<ElementRef<HTMLElement>>('userMenu');
 
   constructor() {
     this.router.events
       .pipe(
-        filter((event) => event instanceof NavigationEnd),
+        filter((event): event is NavigationEnd => event instanceof NavigationEnd),
         takeUntilDestroyed(),
       )
-      .subscribe(() => this.closeMenus());
+      .subscribe((event) => {
+        this.fullPage.set(event.urlAfterRedirects.startsWith('/login'));
+        this.closeMenus();
+      });
   }
 
   protected toggleNav(): void {
