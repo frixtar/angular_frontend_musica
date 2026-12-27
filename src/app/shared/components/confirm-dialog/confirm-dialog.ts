@@ -7,6 +7,7 @@ import {
   output,
   viewChild,
 } from '@angular/core';
+import { FocusTrapDirective } from '../../directives/focus-trap.directive';
 import { Icon } from '../icon/icon';
 
 /**
@@ -16,7 +17,7 @@ import { Icon } from '../icon/icon';
  */
 @Component({
   selector: 'app-confirm-dialog',
-  imports: [Icon],
+  imports: [Icon, FocusTrapDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { '(document:keydown.escape)': 'cancel()' },
   template: `
@@ -27,6 +28,7 @@ import { Icon } from '../icon/icon';
       <div
         role="alertdialog"
         aria-modal="true"
+        appFocusTrap
         aria-labelledby="confirm-dialog-title"
         aria-describedby="confirm-dialog-message"
         class="card flex w-full max-w-md flex-col gap-gutter-md p-gutter-lg shadow-xl"

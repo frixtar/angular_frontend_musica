@@ -26,6 +26,7 @@ import {
   isValidationError,
 } from '../../../../core/http/api-error';
 import { ROLE_LABELS, ROLE_NAMES, RoleName, User } from '../../../../core/models/user.model';
+import { FocusTrapDirective } from '../../../../shared/directives/focus-trap.directive';
 import { Icon } from '../../../../shared/components/icon/icon';
 import { AdminUserService } from '../../services/admin-user.service';
 
@@ -59,7 +60,7 @@ const passwordsMatch: ValidatorFn = (group: AbstractControl): ValidationErrors |
  */
 @Component({
   selector: 'app-user-create-dialog',
-  imports: [ReactiveFormsModule, Icon],
+  imports: [ReactiveFormsModule, Icon, FocusTrapDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './user-create-dialog.html',
   host: { '(document:keydown.escape)': 'cancel()' },

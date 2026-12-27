@@ -7,6 +7,7 @@ import {
 import { Location } from '@angular/common';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
+import { Observable } from 'rxjs';
 import { signIn } from '../../../../../testing/auth-testing';
 import {
   CATALOG_FIXTURES,
@@ -14,6 +15,8 @@ import {
   apiPieceFixture,
   paginated,
 } from '../../../../../testing/piece-fixtures';
+import { unsavedChangesGuard } from '../../../../core/guards/unsaved-changes.guard';
+import { AuthService } from '../../../../core/services/auth.service';
 import { UPLOAD_HTTP_CLIENT } from '../../../../core/http/upload-http-client';
 import { PieceFormPage } from './piece-form-page';
 
@@ -245,5 +248,78 @@ describe('PieceFormPage', () => {
     update.flush({ data: apiPieceFixture() });
     await fixture.whenStable();
     expect(navigate).toHaveBeenCalledWith(['/pieces', PIECE_UUID]);
+  });
+
+  describe('salir con cambios sin guardar', () => {
+    function runGuard(): boolean | Observable<boolean> {
+      return TestBed.runInInjectionContext(() =>
+        unsavedChangesGuard(fixture.componentInstance, null!, null!, null!),
+      ) as boolean | Observable<boolean>;
+    }
+
+    function leaveDialog(): HTMLElement | null {
+      return element.querySelector('[role="alertdialog"]');
+    }
+
+    async function answer(label: string): Promise<void> {
+      [...leaveDialog()!.querySelectorAll('button')]
+        .find((candidate) => candidate.textContent?.trim() === label)!
+        .click();
+      await fixture.whenStable();
+    }
+
+    it('sin cambios deja salir sin preguntar', async () => {
+      await open(['piece:view', 'piece:update-any'], PIECE_UUID);
+      expect(runGuard()).toBe(true);
+      expect(leaveDialog()).toBeNull();
+    });
+
+    it('con cambios pregunta y sale solo si se confirma', async () => {
+      await open(['piece:view', 'piece:update-any'], PIECE_UUID);
+      type('input[formcontrolname="title"]', 'Otro título');
+
+      const decisions: boolean[] = [];
+      (runGuard() as Observable<boolean>).subscribe((leave) => decisions.push(leave));
+      await fixture.whenStable();
+      expect(leaveDialog()?.textContent).toContain('¿Salir sin guardar?');
+
+      await answer('Cancelar');
+      expect(decisions).toEqual([false]);
+      expect(leaveDialog()).toBeNull();
+
+      (runGuard() as Observable<boolean>).subscribe((leave) => decisions.push(leave));
+      await fixture.whenStable();
+      await answer('Salir sin guardar');
+      expect(decisions).toEqual([false, true]);
+    });
+
+    it('un archivo elegido y sin subir también cuenta como cambio', async () => {
+      await open(['piece:view', 'piece:update-own'], PIECE_UUID);
+      expect(fixture.componentInstance.hasUnsavedChanges()).toBe(false);
+      button('Añadir archivo').click();
+      await fixture.whenStable();
+      selectFile(field('input[type=file]'), new File(['x'], 'ensayo.pdf'));
+      await fixture.whenStable();
+      expect(fixture.componentInstance.hasUnsavedChanges()).toBe(true);
+    });
+
+    it('sin sesión deja salir aunque haya cambios', async () => {
+      await open(['piece:view', 'piece:update-any'], PIECE_UUID);
+      type('input[formcontrolname="title"]', 'Otro título');
+      TestBed.inject(AuthService).clearSession();
+      expect(runGuard()).toBe(true);
+    });
+
+    it('avisa al cerrar la pestaña solo si hay cambios', async () => {
+      await open(['piece:view', 'piece:update-any'], PIECE_UUID);
+      const clean = new Event('beforeunload', { cancelable: true });
+      window.dispatchEvent(clean);
+      expect(clean.defaultPrevented).toBe(false);
+
+      type('input[formcontrolname="title"]', 'Otro título');
+      const dirty = new Event('beforeunload', { cancelable: true });
+      window.dispatchEvent(dirty);
+      expect(dirty.defaultPrevented).toBe(true);
+    });
   });
 });

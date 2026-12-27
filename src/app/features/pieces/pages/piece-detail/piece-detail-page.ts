@@ -1,5 +1,13 @@
 import { DOCUMENT } from '@angular/common';
-import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  computed,
+  inject,
+  input,
+  signal,
+} from '@angular/core';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
 import { Subscription, catchError, of, switchMap, tap } from 'rxjs';
@@ -22,6 +30,7 @@ import { PieceService } from '../../../../core/services/piece.service';
 import { initialsOf } from '../../../../core/utils/initials';
 import { safeHttpUrl } from '../../../../core/utils/safe-url';
 import { HasPermissionDirective } from '../../../../shared/directives/has-permission.directive';
+import { ConfirmDialog } from '../../../../shared/components/confirm-dialog/confirm-dialog';
 import { DurationPipe } from '../../../../shared/pipes/duration.pipe';
 import { Icon } from '../../../../shared/components/icon/icon';
 import { StatusBadge } from '../../../../shared/components/status-badge/status-badge';
@@ -35,7 +44,7 @@ interface FileAction {
 /** Ficha completa de una pieza (`/pieces/:uuid`) con sus archivos. */
 @Component({
   selector: 'app-piece-detail-page',
-  imports: [RouterLink, HasPermissionDirective, DurationPipe, Icon, StatusBadge],
+  imports: [RouterLink, HasPermissionDirective, DurationPipe, Icon, StatusBadge, ConfirmDialog],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './piece-detail-page.html',
 })
@@ -43,6 +52,7 @@ export class PieceDetailPage {
   private readonly pieceService = inject(PieceService);
   private readonly router = inject(Router);
   private readonly document = inject(DOCUMENT);
+  private readonly destroyRef = inject(DestroyRef);
 
   /** Parámetro `:uuid` de la ruta, enlazado por withComponentInputBinding. */
   readonly uuid = input.required<string>();
@@ -59,6 +69,8 @@ export class PieceDetailPage {
   protected readonly loading = signal(true);
   protected readonly error = signal<string | null>(null);
   protected readonly deleting = signal(false);
+  /** Diálogo de confirmación del borrado abierto. */
+  protected readonly confirmingDelete = signal(false);
   protected readonly actionError = signal<string | null>(null);
 
   /** URL firmada de cada audio cuyo reproductor ya se ha preparado. */
@@ -155,25 +167,34 @@ export class PieceDetailPage {
     });
   }
 
+  /** Abre la confirmación del borrado. */
   protected remove(): void {
+    if (this.piece() !== null && !this.deleting()) this.confirmingDelete.set(true);
+  }
+
+  protected cancelDelete(): void {
+    if (!this.deleting()) this.confirmingDelete.set(false);
+  }
+
+  protected confirmDelete(): void {
     const piece = this.piece();
     if (piece === null || this.deleting()) return;
-    const confirmed = this.document.defaultView?.confirm(
-      `¿Eliminar "${piece.title}" de la biblioteca? Dejará de aparecer en el catálogo.`,
-    );
-    if (!confirmed) return;
 
     this.deleting.set(true);
     this.actionError.set(null);
-    this.pieceService.delete(piece.id).subscribe({
-      next: () => {
-        void this.router.navigate(['/pieces']);
-      },
-      error: (error: unknown) => {
-        this.deleting.set(false);
-        this.actionError.set(errorMessage(error));
-      },
-    });
+    this.pieceService
+      .delete(piece.id)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: () => {
+          void this.router.navigate(['/pieces']);
+        },
+        error: (error: unknown) => {
+          this.deleting.set(false);
+          this.confirmingDelete.set(false);
+          this.actionError.set(errorMessage(error));
+        },
+      });
   }
 
   private requestFileUrl(
@@ -187,27 +208,31 @@ export class PieceDetailPage {
     this.fileRequest?.unsubscribe();
     this.fileAction.set({ fileId: file.id, kind });
     this.fileError.set(null);
-    this.fileRequest = this.pieceService.fileDownloadLink(piece.id, file.id).subscribe({
-      next: (link) => {
-        this.fileAction.set(null);
-        const url = safeHttpUrl(link.url, this.document.baseURI);
-        if (url === null) {
-          this.fileError.set({ fileId: file.id, message: 'La API devolvió un enlace no válido.' });
-          return;
-        }
-        use(url);
-      },
-      error: (error: unknown) => {
-        this.fileAction.set(null);
-        this.fileError.set({ fileId: file.id, message: errorMessage(error) });
-      },
-    });
+    this.fileRequest = this.pieceService
+      .fileDownloadLink(piece.id, file.id)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (link) => {
+          this.fileAction.set(null);
+          const url = safeHttpUrl(link.url, this.document.baseURI);
+          if (url === null) {
+            this.fileError.set({ fileId: file.id, message: 'La API devolvió un enlace no válido.' });
+            return;
+          }
+          use(url);
+        },
+        error: (error: unknown) => {
+          this.fileAction.set(null);
+          this.fileError.set({ fileId: file.id, message: errorMessage(error) });
+        },
+      });
   }
 
   private resetState(): void {
     this.loading.set(true);
     this.error.set(null);
     this.actionError.set(null);
+    this.confirmingDelete.set(false);
     this.fileRequest?.unsubscribe();
     this.fileAction.set(null);
     this.fileError.set(null);

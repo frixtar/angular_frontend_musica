@@ -128,18 +128,61 @@ describe('PieceDetailPage', () => {
     expect(button('Eliminar')).toBeUndefined();
   });
 
-  it('elimina tras confirmar y vuelve al catálogo', async () => {
+  function dialogButton(label: string): HTMLButtonElement | undefined {
+    return Array.from(
+      element.querySelectorAll<HTMLButtonElement>('[role="alertdialog"] button'),
+    ).find((candidate) => candidate.textContent?.trim() === label);
+  }
+
+  it('pide confirmación en un diálogo y, al confirmar, elimina y vuelve al catálogo', async () => {
     const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
-    vi.spyOn(window, 'confirm').mockReturnValue(true);
+    const nativeConfirm = vi.spyOn(window, 'confirm');
     await open(['piece:view', 'piece:delete-any']);
 
     button('Eliminar')!.click();
     await fixture.whenStable();
+    expect(nativeConfirm).not.toHaveBeenCalled();
+    expect(element.querySelector('[role="alertdialog"]')?.textContent).toContain(
+      'dejará de aparecer en el catálogo',
+    );
+    http.expectNone({ method: 'DELETE', url: PIECE_URL });
+
+    dialogButton('Eliminar pieza')!.click();
+    await fixture.whenStable();
+    expect(dialogButton('Procesando…')?.disabled).toBe(true);
     http.expectOne({ method: 'DELETE', url: PIECE_URL }).flush(null, {
       status: 204,
       statusText: 'No Content',
     });
 
     expect(navigate).toHaveBeenCalledWith(['/pieces']);
+  });
+
+  it('cancelar el diálogo no elimina nada', async () => {
+    await open(['piece:view', 'piece:delete-any']);
+    button('Eliminar')!.click();
+    await fixture.whenStable();
+
+    dialogButton('Cancelar')!.click();
+    await fixture.whenStable();
+
+    expect(element.querySelector('[role="alertdialog"]')).toBeNull();
+    http.expectNone({ method: 'DELETE', url: PIECE_URL });
+  });
+
+  it('si la API rechaza el borrado, cierra el diálogo y muestra el error', async () => {
+    await open(['piece:view', 'piece:delete-any']);
+    button('Eliminar')!.click();
+    await fixture.whenStable();
+    dialogButton('Eliminar pieza')!.click();
+    await fixture.whenStable();
+
+    http
+      .expectOne({ method: 'DELETE', url: PIECE_URL })
+      .flush({ message: 'Forbidden' }, { status: 403, statusText: 'Forbidden' });
+    await fixture.whenStable();
+
+    expect(element.querySelector('[role="alertdialog"]')).toBeNull();
+    expect(element.querySelector('[role=alert]')?.textContent).toContain('No tienes permiso');
   });
 });

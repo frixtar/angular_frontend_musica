@@ -245,6 +245,7 @@ export class UserManagement {
     const { user, role, select, previous } = change;
 
     this.busyUserId.set(user.id);
+    // Como en setActive, no se cancela al salir: el aviso global cuenta el resultado.
     this.adminUsers.setRoles(user.id, [role]).subscribe({
       next: (updated) => {
         this.busyUserId.set(null);
@@ -289,6 +290,8 @@ export class UserManagement {
 
   private setActive(user: User, isActive: boolean): void {
     this.busyUserId.set(user.id);
+    // No se cancela al salir de la página: el cambio ya se envió y el aviso global
+    // debe contar si salió bien.
     this.adminUsers.setActive(user.id, isActive).subscribe({
       next: (updated) => {
         this.busyUserId.set(null);

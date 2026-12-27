@@ -21,6 +21,7 @@ import {
 import { Router, RouterLink } from '@angular/router';
 import {
   Observable,
+  Subject,
   catchError,
   concatMap,
   defaultIfEmpty,
@@ -30,6 +31,7 @@ import {
   map,
   of,
   switchMap,
+  take,
   tap,
   toArray,
 } from 'rxjs';
@@ -66,6 +68,8 @@ import { AuthService } from '../../../../core/services/auth.service';
 import { CatalogService, Catalogs } from '../../../../core/services/catalog.service';
 import { PieceService } from '../../../../core/services/piece.service';
 import { formatDuration, parseDuration } from '../../../../core/utils/duration';
+import { ConfirmsLeave } from '../../../../core/guards/unsaved-changes.guard';
+import { ConfirmDialog } from '../../../../shared/components/confirm-dialog/confirm-dialog';
 import { Icon } from '../../../../shared/components/icon/icon';
 import {
   durationValidator,
@@ -120,11 +124,12 @@ const PENDING_UPLOAD: UploadState = { status: 'pending', percent: null, error: n
  */
 @Component({
   selector: 'app-piece-form-page',
-  imports: [ReactiveFormsModule, RouterLink, Icon],
+  imports: [ReactiveFormsModule, RouterLink, Icon, ConfirmDialog],
+  host: { '(window:beforeunload)': 'onBeforeUnload($event)' },
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './piece-form-page.html',
 })
-export class PieceFormPage {
+export class PieceFormPage implements ConfirmsLeave {
   private readonly pieceService = inject(PieceService);
   private readonly catalogService = inject(CatalogService);
   private readonly auth = inject(AuthService);
@@ -164,6 +169,9 @@ export class PieceFormPage {
   protected readonly catalogs = signal<Catalogs | null>(null);
   protected readonly piece = signal<Piece | null>(null);
   protected readonly saving = signal(false);
+  /** Aviso de cambios sin guardar abierto; `leaveAnswer` recibe la decisión. */
+  protected readonly confirmingLeave = signal(false);
+  private leaveAnswer: Subject<boolean> | null = null;
   protected readonly error = signal<string | null>(null);
 
   /** Estados que el usuario puede elegir; el actual se conserva aunque no los pueda elegir. */
@@ -344,6 +352,37 @@ export class PieceFormPage {
   /** Error de la lista completa (duplicados o error 422 sobre la lista). */
   protected arrayError(array: FormArray): string | null {
     return array.errors && (array.touched || array.dirty) ? fieldErrorMessage(array.errors) : null;
+  }
+
+  // ---------------------------------------------------------------------------
+  // Salir con cambios sin guardar
+  // ---------------------------------------------------------------------------
+
+  /** Hay datos escritos o archivos elegidos que aún no están en la API. */
+  hasUnsavedChanges(): boolean {
+    if (this.loading() || this.loadError() !== null) return false;
+    return this.form.dirty || this.pendingUploads().length > 0;
+  }
+
+  /** Lo usa unsavedChangesGuard: sin cambios sale; con cambios, pregunta. */
+  confirmLeave(): boolean | Observable<boolean> {
+    if (!this.hasUnsavedChanges()) return true;
+    this.leaveAnswer?.next(false);
+    this.leaveAnswer = new Subject<boolean>();
+    this.confirmingLeave.set(true);
+    return this.leaveAnswer.pipe(take(1));
+  }
+
+  protected answerLeave(leave: boolean): void {
+    this.confirmingLeave.set(false);
+    const answer = this.leaveAnswer;
+    this.leaveAnswer = null;
+    answer?.next(leave);
+  }
+
+  /** Al cerrar o recargar la pestaña, el navegador muestra su propio aviso. */
+  protected onBeforeUnload(event: BeforeUnloadEvent): void {
+    if (this.hasUnsavedChanges()) event.preventDefault();
   }
 
   // ---------------------------------------------------------------------------

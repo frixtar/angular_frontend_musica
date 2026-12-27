@@ -291,3 +291,15 @@
     </aside>
   </div>
 }
+
+@if (confirmingDelete() && piece(); as pieza) {
+  <app-confirm-dialog
+    title="Eliminar pieza"
+    [message]="'«' + pieza.title + '» dejará de aparecer en el catálogo. Esta acción no se puede deshacer desde la aplicación.'"
+    confirmLabel="Eliminar pieza"
+    tone="danger"
+    [busy]="deleting()"
+    (confirmed)="confirmDelete()"
+    (cancelled)="cancelDelete()"
+  />
+}

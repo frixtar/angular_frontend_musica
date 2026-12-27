@@ -1,5 +1,6 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { ChangeDetectionStrategy, Component, inject, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, inject, input, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
 import { errorMessage, isValidationError } from '../../../../core/http/api-error';
@@ -20,6 +21,7 @@ const DEFAULT_REDIRECT = '/pieces';
 export class LoginPage {
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
+  private readonly destroyRef = inject(DestroyRef);
 
   /** Query param `returnUrl`, enlazado por withComponentInputBinding. */
   readonly returnUrl = input<string>();
@@ -66,25 +68,28 @@ export class LoginPage {
     this.submitting.set(true);
     this.error.set(null);
 
-    this.auth.login(this.form.getRawValue()).subscribe({
-      next: () => {
-        void this.router.navigateByUrl(safeReturnUrl(this.returnUrl()));
-      },
-      error: (error: unknown) => {
-        this.submitting.set(false);
-        this.form.controls.password.reset();
-        if (isValidationError(error)) {
-          // Laravel devuelve el fallo de credenciales como 422 sobre `email`. Se muestra
-          // como aviso general para no bloquear el formulario y permitir reintentar.
-          const first = Object.values(error.error.errors).flat()[0];
-          this.error.set(first ?? error.error.message);
-        } else if (error instanceof HttpErrorResponse && error.status === 401) {
-          this.error.set('Correo o contraseña incorrectos.');
-        } else {
-          this.error.set(errorMessage(error));
-        }
-      },
-    });
+    this.auth
+      .login(this.form.getRawValue())
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: () => {
+          void this.router.navigateByUrl(safeReturnUrl(this.returnUrl()));
+        },
+        error: (error: unknown) => {
+          this.submitting.set(false);
+          this.form.controls.password.reset();
+          if (isValidationError(error)) {
+            // Laravel devuelve el fallo de credenciales como 422 sobre `email`. Se muestra
+            // como aviso general para no bloquear el formulario y permitir reintentar.
+            const first = Object.values(error.error.errors).flat()[0];
+            this.error.set(first ?? error.error.message);
+          } else if (error instanceof HttpErrorResponse && error.status === 401) {
+            this.error.set('Correo o contraseña incorrectos.');
+          } else {
+            this.error.set(errorMessage(error));
+          }
+        },
+      });
   }
 }
 

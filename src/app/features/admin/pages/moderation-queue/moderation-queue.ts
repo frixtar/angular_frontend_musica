@@ -3,6 +3,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import {
   ChangeDetectionStrategy,
   Component,
+  DestroyRef,
   ElementRef,
   afterRenderEffect,
   computed,
@@ -26,6 +27,7 @@ import {
 import { NotificationService } from '../../../../core/services/notification.service';
 import { PieceService } from '../../../../core/services/piece.service';
 import { ConfirmDialog } from '../../../../shared/components/confirm-dialog/confirm-dialog';
+import { FocusTrapDirective } from '../../../../shared/directives/focus-trap.directive';
 import { Icon } from '../../../../shared/components/icon/icon';
 import { Paginator } from '../../../../shared/components/paginator/paginator';
 import { StatusBadge } from '../../../../shared/components/status-badge/status-badge';
@@ -44,13 +46,14 @@ interface PendingAction {
  */
 @Component({
   selector: 'app-moderation-queue',
-  imports: [DatePipe, RouterLink, Icon, Paginator, ConfirmDialog, DurationPipe, StatusBadge],
+  imports: [DatePipe, RouterLink, Icon, Paginator, ConfirmDialog, DurationPipe, StatusBadge, FocusTrapDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './moderation-queue.html',
   host: { '(document:keydown.escape)': 'onEscape()' },
 })
 export class ModerationQueue {
   private readonly pieceService = inject(PieceService);
+  private readonly destroyRef = inject(DestroyRef);
   private readonly notifications = inject(NotificationService);
 
   protected readonly fileTypeLabels = PIECE_FILE_TYPE_LABELS;
@@ -148,16 +151,19 @@ export class ModerationQueue {
     this.preview.set(null);
     this.previewError.set(null);
     this.previewLoading.set(true);
-    this.previewRequest = this.pieceService.get(piece.id).subscribe({
-      next: (detail) => {
-        this.preview.set(detail);
-        this.previewLoading.set(false);
-      },
-      error: (error: unknown) => {
-        this.previewError.set(errorMessage(error));
-        this.previewLoading.set(false);
-      },
-    });
+    this.previewRequest = this.pieceService
+      .get(piece.id)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (detail) => {
+          this.preview.set(detail);
+          this.previewLoading.set(false);
+        },
+        error: (error: unknown) => {
+          this.previewError.set(errorMessage(error));
+          this.previewLoading.set(false);
+        },
+      });
   }
 
   protected closePreview(): void {
@@ -184,6 +190,8 @@ export class ModerationQueue {
         ? this.pieceService.approve(action.piece.id)
         : this.pieceService.archive(action.piece.id);
 
+    // No se cancela al salir de la página: el cambio ya se envió y el aviso global
+    // debe contar si salió bien.
     request.subscribe({
       next: () => {
         this.finishAction();

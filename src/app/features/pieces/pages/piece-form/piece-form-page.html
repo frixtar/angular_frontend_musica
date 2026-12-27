@@ -522,3 +522,14 @@
     </form>
   }
 </section>
+
+@if (confirmingLeave()) {
+  <app-confirm-dialog
+    title="¿Salir sin guardar?"
+    message="Hay cambios en la ficha o archivos por subir que se perderán si sales ahora."
+    confirmLabel="Salir sin guardar"
+    tone="danger"
+    (confirmed)="answerLeave(true)"
+    (cancelled)="answerLeave(false)"
+  />
+}

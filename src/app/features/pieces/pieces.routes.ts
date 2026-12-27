@@ -1,5 +1,6 @@
 import { Routes } from '@angular/router';
 import { anyPermissionGuard, permissionGuard } from '../../core/guards/auth.guards';
+import { unsavedChangesGuard } from '../../core/guards/unsaved-changes.guard';
 import { PERMISSIONS, PIECE_UPDATE_PERMISSIONS } from '../../core/models/user.model';
 
 /**
@@ -14,6 +15,7 @@ export const PIECES_ROUTES: Routes = [
     path: 'new',
     title: 'Nueva pieza',
     canActivate: [permissionGuard(PERMISSIONS.pieceCreate)],
+    canDeactivate: [unsavedChangesGuard],
     loadComponent: () => import('./pages/piece-form/piece-form-page').then((m) => m.PieceFormPage),
   },
   {
@@ -26,6 +28,7 @@ export const PIECES_ROUTES: Routes = [
     path: ':uuid/edit',
     title: 'Editar pieza',
     canActivate: [anyPermissionGuard(...PIECE_UPDATE_PERMISSIONS)],
+    canDeactivate: [unsavedChangesGuard],
     loadComponent: () => import('./pages/piece-form/piece-form-page').then((m) => m.PieceFormPage),
   },
 ];
