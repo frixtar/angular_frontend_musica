@@ -27,6 +27,25 @@ export const PIECE_DELETE_PERMISSIONS: readonly Permission[] = [
   PERMISSIONS.pieceDeleteOwn,
 ];
 
+/** Roles del RBAC (Fase B1); cada uno agrupa permisos en el backend. */
+export const ROLE_NAMES = ['reader', 'collaborator', 'librarian', 'admin'] as const;
+export type RoleName = (typeof ROLE_NAMES)[number];
+
+export const ROLE_LABELS: Readonly<Record<RoleName, string>> = {
+  reader: 'Lector',
+  collaborator: 'Colaborador',
+  librarian: 'Bibliotecario',
+  admin: 'Administrador',
+};
+
+export function isRoleName(value: string): value is RoleName {
+  return (ROLE_NAMES as readonly string[]).includes(value);
+}
+
+export function roleLabel(role: string): string {
+  return isRoleName(role) ? ROLE_LABELS[role] : role;
+}
+
 /** Usuario tal como lo devuelve la API (`UserResource`). */
 export interface ApiUser {
   id: number;
@@ -43,6 +62,8 @@ export interface User {
   id: number;
   name: string;
   email: string;
+  isActive: boolean;
+  createdAt: string;
   roles: readonly string[];
   permissions: ReadonlySet<string>;
 }
@@ -66,6 +87,8 @@ export function toUser(api: ApiUser): User {
     id: api.id,
     name: api.name,
     email: api.email,
+    isActive: api.is_active,
+    createdAt: api.created_at,
     roles: [...api.roles],
     permissions: new Set(api.permissions),
   };

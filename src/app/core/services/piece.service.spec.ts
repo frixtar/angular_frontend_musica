@@ -137,4 +137,18 @@ describe('PieceService', () => {
     });
     expect(url).toBe('https://cdn.example.test/firmada');
   });
+  it('aprueba y archiva con PATCH sin cuerpo (contrato B4)', () => {
+    const statuses: string[] = [];
+    service.approve(PIECE_UUID).subscribe((piece) => statuses.push(piece.status));
+    const approve = http.expectOne({ method: 'PATCH', url: `/api/v1/pieces/${PIECE_UUID}/approve` });
+    expect(approve.request.body).toBeNull();
+    approve.flush({ data: apiPieceFixture({ status: 'published' }) });
+
+    service.archive(PIECE_UUID).subscribe((piece) => statuses.push(piece.status));
+    http
+      .expectOne({ method: 'PATCH', url: `/api/v1/pieces/${PIECE_UUID}/archive` })
+      .flush({ data: apiPieceFixture({ status: 'archived' }) });
+
+    expect(statuses).toEqual(['published', 'archived']);
+  });
 });

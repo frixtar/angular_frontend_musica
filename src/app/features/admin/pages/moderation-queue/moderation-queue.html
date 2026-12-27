@@ -1,0 +1,257 @@
+<section class="space-y-6">
+  <header>
+    <h1 class="text-2xl font-semibold text-slate-900">Cola de moderación</h1>
+    <p class="text-sm text-slate-500">
+      Piezas enviadas a revisión. Al aprobarlas se publican; al archivarlas salen de la cola.
+    </p>
+  </header>
+
+  @if (error(); as mensaje) {
+    <div
+      class="flex items-center justify-between gap-4 rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800"
+      role="alert"
+    >
+      <span>{{ mensaje }}</span>
+      <button type="button" class="font-medium underline" (click)="retry()">Reintentar</button>
+    </div>
+  }
+
+  @if (paginationMeta(); as meta) {
+    <p class="text-sm text-slate-600" aria-live="polite">
+      {{ meta.total }} pieza{{ meta.total === 1 ? '' : 's' }} pendiente{{ meta.total === 1 ? '' : 's' }}
+    </p>
+
+    @if (pieces().length === 0) {
+      <div class="rounded-lg border border-dashed border-slate-300 p-8 text-center text-slate-500">
+        No hay piezas pendientes de revisión. ¡Cola al día!
+      </div>
+    } @else {
+      <div
+        class="overflow-x-auto rounded-lg border border-slate-200 bg-white shadow-sm"
+        [class.opacity-60]="loading()"
+        [attr.aria-busy]="loading()"
+      >
+        <table class="min-w-full divide-y divide-slate-200 text-sm">
+          <caption class="sr-only">Piezas pendientes de revisión</caption>
+          <thead class="bg-slate-50 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">
+            <tr>
+              <th scope="col" class="px-4 py-3">Pieza</th>
+              <th scope="col" class="px-4 py-3">Compositores</th>
+              <th scope="col" class="px-4 py-3">Enviada por</th>
+              <th scope="col" class="px-4 py-3">Fecha</th>
+              <th scope="col" class="px-4 py-3 text-center">Archivos</th>
+              <th scope="col" class="px-4 py-3 text-right">Acciones</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-100">
+            @for (pieza of pieces(); track pieza.id) {
+              <tr [class.bg-indigo-50]="previewId() === pieza.id">
+                <td class="px-4 py-3">
+                  <p class="font-medium text-slate-900">{{ pieza.title }}</p>
+                  @if (pieza.subtitle) {
+                    <p class="text-xs text-slate-500">{{ pieza.subtitle }}</p>
+                  }
+                </td>
+                <td class="px-4 py-3 text-slate-700">{{ composers(pieza) || '—' }}</td>
+                <td class="px-4 py-3 text-slate-700">{{ pieza.createdBy?.name ?? '—' }}</td>
+                <td class="whitespace-nowrap px-4 py-3 text-slate-700">
+                  <time [attr.datetime]="pieza.createdAt">{{ pieza.createdAt | date: 'dd/MM/yyyy' }}</time>
+                </td>
+                <td class="px-4 py-3 text-center text-slate-700">{{ pieza.filesCount }}</td>
+                <td class="px-4 py-3">
+                  <div class="flex justify-end gap-2">
+                    <button
+                      type="button"
+                      class="rounded-md border border-slate-300 px-3 py-1.5 text-xs text-slate-700 hover:bg-slate-100"
+                      [attr.aria-label]="'Vista previa de ' + pieza.title"
+                      (click)="openPreview(pieza)"
+                    >
+                      Vista previa
+                    </button>
+                    <button
+                      type="button"
+                      class="rounded-md bg-emerald-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-emerald-700"
+                      [attr.aria-label]="'Aprobar ' + pieza.title"
+                      (click)="ask(pieza, 'approve')"
+                    >
+                      Aprobar
+                    </button>
+                    <button
+                      type="button"
+                      class="rounded-md border border-red-300 px-3 py-1.5 text-xs font-medium text-red-700 hover:bg-red-50"
+                      [attr.aria-label]="'Archivar ' + pieza.title"
+                      (click)="ask(pieza, 'archive')"
+                    >
+                      Archivar
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+
+    <app-paginator
+      [currentPage]="meta.currentPage"
+      [lastPage]="meta.lastPage"
+      [disabled]="loading()"
+      (pageChange)="goToPage($event)"
+    />
+  } @else if (loading()) {
+    <p class="text-sm text-slate-500" role="status">Cargando la cola…</p>
+  }
+</section>
+
+<!-- Vista previa rápida -->
+@if (previewId() !== null) {
+  <div class="fixed inset-0 z-30 flex justify-end bg-slate-900/30" (click)="closePreview()">
+    <aside
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="vista-previa-titulo"
+      class="flex h-full w-full max-w-lg flex-col overflow-y-auto bg-white shadow-xl"
+      (click)="$event.stopPropagation()"
+    >
+      <div class="flex items-start justify-between gap-4 border-b border-slate-200 p-5">
+        <div>
+          <p class="text-xs font-medium uppercase tracking-wide text-amber-700">Pendiente de revisión</p>
+          <h2 id="vista-previa-titulo" class="text-lg font-semibold text-slate-900">
+            {{ preview()?.title ?? 'Vista previa' }}
+          </h2>
+          @if (preview()?.subtitle; as subtitulo) {
+            <p class="text-sm text-slate-500">{{ subtitulo }}</p>
+          }
+        </div>
+        <button
+          #closePreviewButton
+          type="button"
+          class="rounded-md px-2 py-1 text-slate-500 hover:bg-slate-100"
+          aria-label="Cerrar vista previa"
+          (click)="closePreview()"
+        >
+          ✕
+        </button>
+      </div>
+
+      <div class="flex-1 space-y-5 p-5 text-sm">
+        @if (previewLoading()) {
+          <p class="text-slate-500" role="status">Cargando…</p>
+        } @else if (previewError(); as mensaje) {
+          <p class="text-red-700" role="alert">{{ mensaje }}</p>
+        } @else if (preview(); as pieza) {
+          <dl class="grid grid-cols-2 gap-3">
+            <div>
+              <dt class="text-xs text-slate-500">Enviada por</dt>
+              <dd class="text-slate-800">{{ pieza.createdBy?.name ?? '—' }}</dd>
+            </div>
+            <div>
+              <dt class="text-xs text-slate-500">Género</dt>
+              <dd class="text-slate-800">{{ pieza.genre?.name ?? '—' }}</dd>
+            </div>
+            <div>
+              <dt class="text-xs text-slate-500">Año</dt>
+              <dd class="text-slate-800">{{ pieza.compositionYear ?? '—' }}</dd>
+            </div>
+            <div>
+              <dt class="text-xs text-slate-500">Tonalidad</dt>
+              <dd class="text-slate-800">{{ pieza.musicalKey ?? '—' }}</dd>
+            </div>
+            <div>
+              <dt class="text-xs text-slate-500">Duración</dt>
+              <dd class="text-slate-800">{{ (pieza.durationSeconds | duration) || '—' }}</dd>
+            </div>
+            <div>
+              <dt class="text-xs text-slate-500">Dificultad</dt>
+              <dd class="text-slate-800">
+                {{ pieza.difficultyLevel ? difficultyLabel(pieza.difficultyLevel) : '—' }}
+              </dd>
+            </div>
+          </dl>
+
+          <div>
+            <h3 class="mb-1 text-xs font-semibold uppercase tracking-wide text-slate-500">Autoría</h3>
+            <ul class="space-y-1">
+              @for (compositor of pieza.composers; track $index) {
+                <li>{{ compositor.fullName }} · <span class="text-slate-500">{{ roleLabel(compositor.contributionRole) }}</span></li>
+              } @empty {
+                <li class="text-slate-500">Sin compositores.</li>
+              }
+            </ul>
+          </div>
+
+          @if (pieza.instruments.length > 0) {
+            <div>
+              <h3 class="mb-1 text-xs font-semibold uppercase tracking-wide text-slate-500">Instrumentación</h3>
+              <p>
+                @for (instrumento of pieza.instruments; track instrumento.id; let ultimo = $last) {
+                  {{ instrumento.name }}{{ instrumento.quantity > 1 ? ' ×' + instrumento.quantity : '' }}{{ instrumento.isSolo ? ' (solista)' : '' }}{{ ultimo ? '' : ', ' }}
+                }
+              </p>
+            </div>
+          }
+
+          @if (pieza.tags.length > 0) {
+            <div class="flex flex-wrap gap-1">
+              @for (tag of pieza.tags; track tag.id) {
+                <span class="rounded bg-slate-100 px-2 py-0.5 text-xs text-slate-700">{{ tag.name }}</span>
+              }
+            </div>
+          }
+
+          <div>
+            <h3 class="mb-1 text-xs font-semibold uppercase tracking-wide text-slate-500">Archivos</h3>
+            <ul class="space-y-1">
+              @for (archivo of pieza.files; track archivo.id) {
+                <li>
+                  {{ archivo.label }}
+                  <span class="text-xs text-slate-500">
+                    ({{ fileTypeLabels[archivo.fileType] }}, {{ fileSize(archivo.sizeBytes) }})
+                  </span>
+                </li>
+              } @empty {
+                <li class="text-slate-500">Sin archivos.</li>
+              }
+            </ul>
+          </div>
+
+          <a [routerLink]="['/pieces', pieza.id]" class="inline-block font-medium text-indigo-600 hover:underline">
+            Ver ficha completa →
+          </a>
+        }
+      </div>
+
+      @if (preview(); as pieza) {
+        <div class="flex justify-end gap-2 border-t border-slate-200 p-5">
+          <button
+            type="button"
+            class="rounded-md border border-red-300 px-4 py-2 text-sm font-medium text-red-700 hover:bg-red-50"
+            (click)="ask(pieza, 'archive')"
+          >
+            Archivar
+          </button>
+          <button
+            type="button"
+            class="rounded-md bg-emerald-600 px-4 py-2 text-sm font-medium text-white hover:bg-emerald-700"
+            (click)="ask(pieza, 'approve')"
+          >
+            Aprobar y publicar
+          </button>
+        </div>
+      }
+    </aside>
+  </div>
+}
+
+@if (pendingAction(); as accion) {
+  <app-confirm-dialog
+    [title]="confirmTitle()"
+    [message]="confirmMessage()"
+    [confirmLabel]="accion.kind === 'approve' ? 'Aprobar' : 'Archivar'"
+    [tone]="accion.kind === 'approve' ? 'primary' : 'danger'"
+    [busy]="acting()"
+    (confirmed)="confirmAction()"
+    (cancelled)="cancelAction()"
+  />
+}

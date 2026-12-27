@@ -1,0 +1,220 @@
+import { DatePipe } from '@angular/common';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  inject,
+  linkedSignal,
+  signal,
+} from '@angular/core';
+import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
+import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import {
+  catchError,
+  debounceTime,
+  distinctUntilChanged,
+  filter,
+  map,
+  of,
+  startWith,
+  switchMap,
+  tap,
+} from 'rxjs';
+import { errorMessage, fieldValidationMessage } from '../../../../core/http/api-error';
+import { PaginationMeta } from '../../../../core/models/api.model';
+import {
+  ROLE_LABELS,
+  ROLE_NAMES,
+  RoleName,
+  User,
+  isRoleName,
+  roleLabel,
+} from '../../../../core/models/user.model';
+import { AuthService } from '../../../../core/services/auth.service';
+import { NotificationService } from '../../../../core/services/notification.service';
+import { ConfirmDialog } from '../../../../shared/components/confirm-dialog/confirm-dialog';
+import { Paginator } from '../../../../shared/components/paginator/paginator';
+import {
+  AdminUserFilters,
+  AdminUserService,
+  EMPTY_ADMIN_USER_FILTERS,
+} from '../../services/admin-user.service';
+
+export const USER_SEARCH_DEBOUNCE_MS = 300;
+/** Valor del desplegable de rol cuando el usuario tiene varios roles. */
+export const MULTIPLE_ROLES = '__varios__';
+
+function sameFilters(a: AdminUserFilters, b: AdminUserFilters): boolean {
+  return a.search === b.search && a.role === b.role && a.status === b.status;
+}
+
+/**
+ * Gestión de usuarios (user:manage): tabla paginada con filtros, cambio de rol
+ * y activación/desactivación de cuentas. La propia cuenta no se puede tocar
+ * aquí (la API lo impediría con 422 para no dejar el sistema sin administrador).
+ */
+@Component({
+  selector: 'app-user-management',
+  imports: [DatePipe, ReactiveFormsModule, Paginator, ConfirmDialog],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  templateUrl: './user-management.html',
+})
+export class UserManagement {
+  private readonly adminUsers = inject(AdminUserService);
+  private readonly notifications = inject(NotificationService);
+  private readonly auth = inject(AuthService);
+
+  protected readonly roleNames = ROLE_NAMES;
+  protected readonly roleLabels = ROLE_LABELS;
+  protected readonly multipleRoles = MULTIPLE_ROLES;
+  protected readonly currentUserId = computed(() => this.auth.user()?.id ?? null);
+
+  protected readonly filtersForm = inject(FormBuilder).nonNullable.group({
+    search: ['', Validators.maxLength(100)],
+    role: ['' as RoleName | ''],
+    status: ['' as AdminUserFilters['status']],
+  });
+
+  /** Filtros aplicados (con debounce para el texto). */
+  private readonly filters = toSignal(
+    this.filtersForm.valueChanges.pipe(
+      debounceTime(USER_SEARCH_DEBOUNCE_MS),
+      filter(() => this.filtersForm.valid),
+      map((): AdminUserFilters => this.filtersForm.getRawValue()),
+      startWith(EMPTY_ADMIN_USER_FILTERS),
+      distinctUntilChanged(sameFilters),
+    ),
+    { requireSync: true },
+  );
+
+  /** Vuelve a la página 1 cada vez que cambian los filtros. */
+  protected readonly page = linkedSignal({ source: this.filters, computation: () => 1 });
+  private readonly reloadCount = signal(0);
+
+  protected readonly users = signal<readonly User[]>([]);
+  protected readonly paginationMeta = signal<PaginationMeta | null>(null);
+  protected readonly loading = signal(true);
+  protected readonly error = signal<string | null>(null);
+
+  /** Usuario con una petición en curso (se bloquea su fila). */
+  protected readonly busyUserId = signal<number | null>(null);
+  protected readonly pendingDeactivation = signal<User | null>(null);
+
+  constructor() {
+    toObservable(
+      computed(() => ({ filters: this.filters(), page: this.page(), reload: this.reloadCount() })),
+    )
+      .pipe(
+        tap(() => {
+          this.loading.set(true);
+          this.error.set(null);
+        }),
+        switchMap(({ filters, page }) =>
+          this.adminUsers.list(page, filters).pipe(
+            catchError((error: unknown) => {
+              this.error.set(errorMessage(error));
+              return of(null);
+            }),
+          ),
+        ),
+        takeUntilDestroyed(),
+      )
+      .subscribe((result) => {
+        this.loading.set(false);
+        if (result === null) return;
+        const { items, ...meta } = result;
+        this.users.set(items);
+        this.paginationMeta.set(meta);
+      });
+  }
+
+  protected roleSummary(user: User): string {
+    return user.roles.map(roleLabel).join(', ');
+  }
+
+  protected isSelf(user: User): boolean {
+    return user.id === this.currentUserId();
+  }
+
+  protected goToPage(page: number): void {
+    this.page.set(page);
+  }
+
+  protected retry(): void {
+    this.reloadCount.update((count) => count + 1);
+  }
+
+  protected clearFilters(): void {
+    this.filtersForm.reset();
+  }
+
+  /** Cambia el rol del usuario; si la API lo rechaza, el desplegable vuelve a su valor. */
+  protected changeRole(user: User, event: Event): void {
+    const select = event.target;
+    if (!(select instanceof HTMLSelectElement)) return;
+    const role = select.value;
+    const previous = user.roles.length === 1 ? (user.roles[0] ?? MULTIPLE_ROLES) : MULTIPLE_ROLES;
+    if (!isRoleName(role) || this.busyUserId() !== null) {
+      select.value = previous;
+      return;
+    }
+
+    this.busyUserId.set(user.id);
+    this.adminUsers.setRoles(user.id, [role]).subscribe({
+      next: (updated) => {
+        this.busyUserId.set(null);
+        this.replaceUser(updated);
+        this.notifications.success(`${updated.name} ahora es ${roleLabel(role).toLowerCase()}.`);
+      },
+      error: (error: unknown) => {
+        this.busyUserId.set(null);
+        select.value = previous;
+        this.notifications.error(fieldValidationMessage(error, 'roles') ?? errorMessage(error));
+      },
+    });
+  }
+
+  /** Activar es inmediato; desactivar cierra sus sesiones, así que se confirma. */
+  protected toggleActive(user: User): void {
+    if (this.busyUserId() !== null) return;
+    if (user.isActive) {
+      this.pendingDeactivation.set(user);
+    } else {
+      this.setActive(user, true);
+    }
+  }
+
+  protected confirmDeactivation(): void {
+    const user = this.pendingDeactivation();
+    if (user) this.setActive(user, false);
+  }
+
+  protected cancelDeactivation(): void {
+    if (this.busyUserId() === null) this.pendingDeactivation.set(null);
+  }
+
+  private setActive(user: User, isActive: boolean): void {
+    this.busyUserId.set(user.id);
+    this.adminUsers.setActive(user.id, isActive).subscribe({
+      next: (updated) => {
+        this.busyUserId.set(null);
+        this.pendingDeactivation.set(null);
+        this.replaceUser(updated);
+        this.notifications.success(
+          isActive
+            ? `Cuenta de ${updated.name} activada.`
+            : `Cuenta de ${updated.name} desactivada; sus sesiones se han cerrado.`,
+        );
+      },
+      error: (error: unknown) => {
+        this.busyUserId.set(null);
+        this.pendingDeactivation.set(null);
+        this.notifications.error(fieldValidationMessage(error, 'is_active') ?? errorMessage(error));
+      },
+    });
+  }
+
+  private replaceUser(updated: User): void {
+    this.users.update((users) => users.map((user) => (user.id === updated.id ? updated : user)));
+  }
+}

@@ -28,6 +28,9 @@ export function errorMessage(error: unknown): string {
       return 'No tienes permiso para realizar esta acción.';
     case 404:
       return 'El recurso solicitado no existe.';
+    case 409:
+      // Transición editorial no válida: la API explica el estado actual.
+      return bodyMessage(error) ?? 'La operación no es válida en el estado actual.';
     case 422:
       return isValidationError(error) ? error.error.message : 'Los datos enviados no son válidos.';
     case 429:
@@ -37,6 +40,18 @@ export function errorMessage(error: unknown): string {
         ? 'El servidor no pudo completar la operación. Inténtalo más tarde.'
         : 'No se pudo completar la operación.';
   }
+}
+
+function bodyMessage(error: HttpErrorResponse): string | null {
+  const body: unknown = error.error;
+  if (typeof body !== 'object' || body === null || !('message' in body)) return null;
+  return typeof body.message === 'string' && body.message !== '' ? body.message : null;
+}
+
+/** Primer mensaje 422 de un campo concreto (p. ej. `roles` o `is_active`), si lo hay. */
+export function fieldValidationMessage(error: unknown, field: string): string | null {
+  if (!isValidationError(error)) return null;
+  return error.error.errors[field]?.[0] ?? null;
 }
 
 /**

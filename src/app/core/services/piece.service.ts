@@ -76,6 +76,20 @@ export class PieceService {
     return this.http.delete<unknown>(this.pieceUrl(uuid)).pipe(map(() => undefined));
   }
 
+  /** Publica la pieza (flujo editorial, piece:approve). 409 si ya está publicada. */
+  approve(uuid: string): Observable<Piece> {
+    return this.http
+      .patch<ApiResource<ApiPiece>>(`${this.pieceUrl(uuid)}/approve`, null)
+      .pipe(map((response) => toPiece(response.data)));
+  }
+
+  /** Archiva la pieza (flujo editorial, piece:approve). 409 si ya está archivada. */
+  archive(uuid: string): Observable<Piece> {
+    return this.http
+      .patch<ApiResource<ApiPiece>>(`${this.pieceUrl(uuid)}/archive`, null)
+      .pipe(map((response) => toPiece(response.data)));
+  }
+
   /**
    * Sube un archivo (multipart) informando del progreso. Usa el cliente XHR de
    * subidas, porque fetch no emite eventos de progreso de subida.

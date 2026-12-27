@@ -1,6 +1,6 @@
 import { inject } from '@angular/core';
 import { Router, Routes } from '@angular/router';
-import { authGuard, permissionGuard } from './core/guards/auth.guards';
+import { anyPermissionGuard, authGuard, permissionGuard } from './core/guards/auth.guards';
 import { PERMISSIONS } from './core/models/user.model';
 
 export const routes: Routes = [
@@ -26,6 +26,12 @@ export const routes: Routes = [
       },
     ],
   },
+  // Administración: moderación editorial (piece:approve) y usuarios (user:manage).
+  {
+    path: 'admin',
+    canActivate: [authGuard, anyPermissionGuard(PERMISSIONS.pieceApprove, PERMISSIONS.userManage)],
+    loadChildren: () => import('./features/admin/admin.routes').then((m) => m.ADMIN_ROUTES),
+  },
   // Enlaces antiguos del buscador: redirigen al catálogo conservando sus queryParams.
   {
     path: 'buscar',
@@ -37,5 +43,10 @@ export const routes: Routes = [
     loadComponent: () =>
       import('./core/layout/forbidden-page/forbidden-page').then((m) => m.ForbiddenPage),
   },
-  { path: '**', redirectTo: 'pieces' },
+  {
+    path: '**',
+    title: 'Página no encontrada',
+    loadComponent: () =>
+      import('./core/layout/not-found-page/not-found-page').then((m) => m.NotFoundPage),
+  },
 ];
