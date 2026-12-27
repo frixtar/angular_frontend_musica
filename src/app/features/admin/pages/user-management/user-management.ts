@@ -44,6 +44,36 @@ export const USER_SEARCH_DEBOUNCE_MS = 300;
 /** Valor del desplegable de rol cuando el usuario tiene varios roles. */
 export const MULTIPLE_ROLES = '__varios__';
 
+/** Cambio de rol pendiente de confirmar. */
+interface PendingRoleChange {
+  user: User;
+  role: RoleName;
+  select: HTMLSelectElement;
+  previous: string;
+}
+
+/**
+ * Texto del diálogo de cambio de rol. `risky` marca los cambios que conceden o
+ * quitan el control total (admin) o borran varios roles a la vez.
+ */
+export function describeRoleChange(user: User, role: RoleName): { message: string; risky: boolean } {
+  const from = user.roles.length === 0 ? 'sin rol' : user.roles.map(roleLabel).join(', ');
+  const parts = [`${user.name} pasará de ${from} a ${roleLabel(role)}.`];
+  const grantsAdmin = role === 'admin' && !user.roles.includes('admin');
+  const revokesAdmin = role !== 'admin' && user.roles.includes('admin');
+  const dropsRoles = user.roles.filter((current) => current !== role);
+  const replacesSeveral = user.roles.length > 1;
+
+  if (grantsAdmin) {
+    parts.push('Tendrá control total: podrá gestionar usuarios, roles y moderar cualquier pieza.');
+  }
+  if (revokesAdmin) parts.push('Perderá el acceso a la administración de usuarios.');
+  if (replacesSeveral && dropsRoles.length > 0) {
+    parts.push(`Se le quitarán estos roles: ${dropsRoles.map(roleLabel).join(', ')}.`);
+  }
+  return { message: parts.join(' '), risky: grantsAdmin || revokesAdmin || replacesSeveral };
+}
+
 function sameFilters(a: AdminUserFilters, b: AdminUserFilters): boolean {
   return a.search === b.search && a.role === b.role && a.status === b.status;
 }
@@ -99,6 +129,11 @@ export class UserManagement {
   /** Usuario con una petición en curso (se bloquea su fila). */
   protected readonly busyUserId = signal<number | null>(null);
   protected readonly pendingDeactivation = signal<User | null>(null);
+  protected readonly pendingRoleChange = signal<PendingRoleChange | null>(null);
+  protected readonly roleChangeText = computed(() => {
+    const change = this.pendingRoleChange();
+    return change ? describeRoleChange(change.user, change.role) : null;
+  });
 
   constructor() {
     toObservable(
@@ -148,30 +183,50 @@ export class UserManagement {
     this.filtersForm.reset();
   }
 
-  /** Cambia el rol del usuario; si la API lo rechaza, el desplegable vuelve a su valor. */
+  /**
+   * Elegir un rol solo prepara el cambio: se aplica tras confirmarlo. Si se
+   * cancela o la API lo rechaza, el desplegable vuelve a su valor.
+   */
   protected changeRole(user: User, event: Event): void {
     const select = event.target;
     if (!(select instanceof HTMLSelectElement)) return;
     const role = select.value;
     const previous = user.roles.length === 1 ? (user.roles[0] ?? MULTIPLE_ROLES) : MULTIPLE_ROLES;
-    if (!isRoleName(role) || this.busyUserId() !== null) {
+    const unchanged = user.roles.length === 1 && user.roles[0] === role;
+    if (!isRoleName(role) || unchanged || this.busyUserId() !== null || this.isSelf(user)) {
       select.value = previous;
       return;
     }
+    this.pendingRoleChange.set({ user, role, select, previous });
+  }
+
+  protected confirmRoleChange(): void {
+    const change = this.pendingRoleChange();
+    if (!change || this.busyUserId() !== null) return;
+    const { user, role, select, previous } = change;
 
     this.busyUserId.set(user.id);
     this.adminUsers.setRoles(user.id, [role]).subscribe({
       next: (updated) => {
         this.busyUserId.set(null);
+        this.pendingRoleChange.set(null);
         this.replaceUser(updated);
         this.notifications.success(`${updated.name} ahora es ${roleLabel(role).toLowerCase()}.`);
       },
       error: (error: unknown) => {
         this.busyUserId.set(null);
+        this.pendingRoleChange.set(null);
         select.value = previous;
         this.notifications.error(fieldValidationMessage(error, 'roles') ?? errorMessage(error));
       },
     });
+  }
+
+  protected cancelRoleChange(): void {
+    const change = this.pendingRoleChange();
+    if (!change || this.busyUserId() !== null) return;
+    change.select.value = change.previous;
+    this.pendingRoleChange.set(null);
   }
 
   /** Activar es inmediato; desactivar cierra sus sesiones, así que se confirma. */

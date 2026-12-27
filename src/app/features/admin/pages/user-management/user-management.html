@@ -178,3 +178,15 @@
     (cancelled)="cancelDeactivation()"
   />
 }
+
+@if (pendingRoleChange(); as cambio) {
+  <app-confirm-dialog
+    title="Cambiar rol"
+    [message]="roleChangeText()?.message ?? ''"
+    [confirmLabel]="'Cambiar a ' + roleLabels[cambio.role].toLowerCase()"
+    [tone]="roleChangeText()?.risky ? 'danger' : 'primary'"
+    [busy]="busyUserId() === cambio.user.id"
+    (confirmed)="confirmRoleChange()"
+    (cancelled)="cancelRoleChange()"
+  />
+}

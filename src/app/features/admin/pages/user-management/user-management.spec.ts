@@ -7,9 +7,9 @@ import {
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { signIn, testApiUser } from '../../../../../testing/auth-testing';
 import { paginated } from '../../../../../testing/piece-fixtures';
-import { ApiUser } from '../../../../core/models/user.model';
+import { ApiUser, toUser } from '../../../../core/models/user.model';
 import { NotificationService } from '../../../../core/services/notification.service';
-import { USER_SEARCH_DEBOUNCE_MS, UserManagement } from './user-management';
+import { USER_SEARCH_DEBOUNCE_MS, UserManagement, describeRoleChange } from './user-management';
 
 const USERS_URL = '/api/v1/admin/users';
 
@@ -58,6 +58,18 @@ describe('UserManagement', () => {
 
   function toggle(name: string): HTMLButtonElement {
     return row(name).querySelector('[role="switch"]')!;
+  }
+
+  function confirmDialog(): HTMLElement | null {
+    return document.querySelector('[role="alertdialog"]');
+  }
+
+  function dialogButton(label: string): HTMLButtonElement {
+    const found = Array.from(confirmDialog()?.querySelectorAll('button') ?? []).find((button) =>
+      button.textContent?.trim().startsWith(label),
+    );
+    if (!found) throw new Error(`No hay botón «${label}» en el diálogo`);
+    return found;
   }
 
   async function settle(): Promise<void> {
@@ -127,7 +139,11 @@ describe('UserManagement', () => {
     select.value = 'librarian';
     select.dispatchEvent(new Event('change'));
     await settle();
+    expect(confirmDialog()?.textContent).toContain('Bruno pasará de Lector a Bibliotecario.');
+    http.expectNone({ method: 'PUT' });
 
+    dialogButton('Cambiar a bibliotecario').click();
+    await settle();
     const request = http.expectOne({ method: 'PUT', url: `${USERS_URL}/2/roles` });
     expect(request.request.body).toEqual({ roles: ['librarian'] });
     request.flush({ data: apiUser(2, 'Bruno', ['librarian']) });
@@ -135,12 +151,42 @@ describe('UserManagement', () => {
 
     expect(roleSelect('Bruno').value).toBe('librarian');
     expect(notifications.toasts()[0]?.message).toBe('Bruno ahora es bibliotecario.');
+    expect(confirmDialog()).toBeNull();
+  });
+
+  it('cancelar el cambio de rol no envía nada y restaura el selector', async () => {
+    const select = roleSelect('Bruno');
+    select.value = 'admin';
+    select.dispatchEvent(new Event('change'));
+    await settle();
+    expect(confirmDialog()?.textContent).toContain('Tendrá control total');
+
+    dialogButton('Cancelar').click();
+    await settle();
+    expect(confirmDialog()).toBeNull();
+    expect(select.value).toBe('reader');
+    http.expectNone({ method: 'PUT' });
+  });
+
+  it('avisa de los roles que se pierden en un usuario con varios', async () => {
+    const select = roleSelect('Carla');
+    select.value = 'librarian';
+    select.dispatchEvent(new Event('change'));
+    await settle();
+    expect(confirmDialog()?.textContent).toContain('Se le quitarán estos roles: Colaborador.');
+
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    await settle();
+    expect(confirmDialog()).toBeNull();
+    expect(select.selectedOptions[0]?.textContent).toContain('Varios');
   });
 
   it('si la API rechaza el rol (422), el selector vuelve a su valor y se avisa', async () => {
     const select = roleSelect('Bruno');
     select.value = 'admin';
     select.dispatchEvent(new Event('change'));
+    await settle();
+    dialogButton('Cambiar a administrador').click();
     await settle();
 
     http
@@ -191,5 +237,32 @@ describe('UserManagement', () => {
     request.flush({ data: apiUser(3, 'Carla', ['collaborator', 'librarian']) });
     await settle();
     expect(toggle('Carla').getAttribute('aria-checked')).toBe('true');
+  });
+});
+
+describe('describeRoleChange', () => {
+  const user = (roles: string[]) => toUser({ ...testApiUser(), name: 'Bruno', roles });
+
+  it('un cambio simple no es de riesgo', () => {
+    expect(describeRoleChange(user(['reader']), 'collaborator')).toEqual({
+      message: 'Bruno pasará de Lector a Colaborador.',
+      risky: false,
+    });
+  });
+
+  it('conceder o quitar admin es de riesgo y lo explica', () => {
+    const grant = describeRoleChange(user(['librarian']), 'admin');
+    expect(grant.risky).toBe(true);
+    expect(grant.message).toContain('Tendrá control total');
+
+    const revoke = describeRoleChange(user(['admin']), 'librarian');
+    expect(revoke.risky).toBe(true);
+    expect(revoke.message).toContain('Perderá el acceso a la administración de usuarios.');
+  });
+
+  it('reemplazar varios roles es de riesgo y nombra los que se pierden', () => {
+    const change = describeRoleChange(user(['collaborator', 'admin']), 'collaborator');
+    expect(change.risky).toBe(true);
+    expect(change.message).toContain('Se le quitarán estos roles: Administrador.');
   });
 });
