@@ -285,23 +285,52 @@ export interface PieceInput {
   tagIds: number[];
 }
 
+/**
+ * Criterios del buscador GET /pieces (Fase B3). Se combinan con AND.
+ * `status` solo lo aplica la API a quien tiene piece:approve; al resto le
+ * devuelve únicamente piezas publicadas.
+ */
 export interface PieceFilters {
-  search: string;
+  q: string;
   status: PieceStatus | '';
   genreId: number | null;
   composerId: number | null;
   instrumentId: number | null;
   tagId: number | null;
+  difficultyLevel: string;
+  musicalKey: string;
+  yearFrom: number | null;
+  yearTo: number | null;
+  fileType: PieceFileType | '';
 }
 
 export const EMPTY_PIECE_FILTERS: PieceFilters = {
-  search: '',
+  q: '',
   status: '',
   genreId: null,
   composerId: null,
   instrumentId: null,
   tagId: null,
+  difficultyLevel: '',
+  musicalKey: '',
+  yearFrom: null,
+  yearTo: null,
+  fileType: '',
 };
+
+/** Límites de los filtros, alineados con IndexPieceRequest. */
+export const SEARCH_LIMITS = {
+  qMaxLength: 200,
+  difficultyMaxLength: 30,
+  musicalKeyMaxLength: 50,
+  minYear: 1,
+} as const;
+
+export function sameFilters(a: PieceFilters, b: PieceFilters): boolean {
+  return (Object.keys(EMPTY_PIECE_FILTERS) as (keyof PieceFilters)[]).every(
+    (key) => a[key] === b[key],
+  );
+}
 
 export interface PieceFileUpload {
   file: File;

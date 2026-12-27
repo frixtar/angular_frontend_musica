@@ -8,7 +8,7 @@ import { LOGIN_URL, testAuthResponse } from '../../../../../testing/auth-testing
 describe('safeReturnUrl', () => {
   it('acepta rutas internas', () => {
     expect(safeReturnUrl('/pieces/3')).toBe('/pieces/3');
-    expect(safeReturnUrl('/buscar?type=score')).toBe('/buscar?type=score');
+    expect(safeReturnUrl('/pieces?q=sonata&genre_id=7')).toBe('/pieces?q=sonata&genre_id=7');
   });
 
   it.each([undefined, '', 'https://evil.test', '//evil.test', '/\\evil.test', 'pieces', '/login'])(

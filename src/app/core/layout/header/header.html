@@ -8,21 +8,11 @@
           <a
             routerLink="/pieces"
             routerLinkActive="bg-indigo-50 text-indigo-700"
-            [routerLinkActiveOptions]="{ exact: true }"
+            [routerLinkActiveOptions]="catalogActiveOptions"
             ariaCurrentWhenActive="page"
             class="rounded-md px-3 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100"
           >
             Catálogo
-          </a>
-        </li>
-        <li>
-          <a
-            routerLink="/buscar"
-            routerLinkActive="bg-indigo-50 text-indigo-700"
-            ariaCurrentWhenActive="page"
-            class="rounded-md px-3 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100"
-          >
-            Búsqueda
           </a>
         </li>
         <li *appHasPermission="permissions.pieceCreate">

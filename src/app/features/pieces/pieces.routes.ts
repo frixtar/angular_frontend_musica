@@ -3,17 +3,13 @@ import { anyPermissionGuard, permissionGuard } from '../../core/guards/auth.guar
 import { PERMISSIONS, PIECE_UPDATE_PERMISSIONS } from '../../core/models/user.model';
 
 /**
- * Rutas de la feature de piezas: catálogo, detalle y formulario.
+ * Rutas de la feature de piezas: alta, detalle y edición. El listado de
+ * /pieces es el buscador de la feature search (ver app.routes.ts).
  * El acceso a la feature (sesión + piece:view) se comprueba en app.routes.ts.
  * Que el usuario pueda editar *esta* pieza lo decide la API (bloque `abilities`
  * y política `update`); aquí solo se exige un permiso de edición.
  */
 export const PIECES_ROUTES: Routes = [
-  {
-    path: '',
-    title: 'Catálogo',
-    loadComponent: () => import('./pages/piece-list/piece-list-page').then((m) => m.PieceListPage),
-  },
   {
     path: 'new',
     title: 'Nueva pieza',

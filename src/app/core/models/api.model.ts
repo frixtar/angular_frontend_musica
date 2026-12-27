@@ -39,7 +39,13 @@ export interface Page<T> {
   lastPage: number;
   perPage: number;
   total: number;
+  /** Posición (1-based) del primer y último elemento de la página; null si está vacía. */
+  from: number | null;
+  to: number | null;
 }
+
+/** Datos de paginación de una página, sin los elementos. */
+export type PaginationMeta = Omit<Page<unknown>, 'items'>;
 
 export function toPage<A, T>(response: ApiPaginated<A>, map: (item: A) => T): Page<T> {
   return {
@@ -48,5 +54,7 @@ export function toPage<A, T>(response: ApiPaginated<A>, map: (item: A) => T): Pa
     lastPage: response.meta.last_page,
     perPage: response.meta.per_page,
     total: response.meta.total,
+    from: response.meta.from,
+    to: response.meta.to,
   };
 }

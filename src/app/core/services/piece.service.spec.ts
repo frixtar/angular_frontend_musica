@@ -47,7 +47,7 @@ describe('PieceService', () => {
         page: 2,
         filters: {
           ...EMPTY_PIECE_FILTERS,
-          search: '  sonata ',
+          q: '  sonata ',
           status: 'published',
           composerId: 12,
           tagId: 9,
@@ -59,7 +59,7 @@ describe('PieceService', () => {
 
     const request = http.expectOne((req) => req.url === '/api/v1/pieces');
     expect(request.request.params.toString()).toBe(
-      'page=2&per_page=12&search=sonata&status=published&composer_id=12&tag_id=9',
+      'page=2&per_page=12&q=sonata&status=published&composer_id=12&tag_id=9',
     );
     request.flush({
       data: [apiPieceFixture({ files: undefined, files_count: 2 })],

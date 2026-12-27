@@ -135,12 +135,19 @@ function toListParams(query: PieceListQuery): HttpParams {
   const filters = query.filters;
   if (!filters) return params;
 
-  const search = filters.search.trim();
-  if (search !== '') params = params.set('search', search);
+  const q = filters.q.trim();
+  if (q !== '') params = params.set('q', q);
   if (filters.status !== '') params = params.set('status', filters.status);
   if (filters.genreId !== null) params = params.set('genre_id', filters.genreId);
   if (filters.composerId !== null) params = params.set('composer_id', filters.composerId);
   if (filters.instrumentId !== null) params = params.set('instrument_id', filters.instrumentId);
   if (filters.tagId !== null) params = params.set('tag_id', filters.tagId);
+  const difficulty = filters.difficultyLevel.trim();
+  if (difficulty !== '') params = params.set('difficulty_level', difficulty);
+  const musicalKey = filters.musicalKey.trim();
+  if (musicalKey !== '') params = params.set('musical_key', musicalKey);
+  if (filters.yearFrom !== null) params = params.set('year_from', filters.yearFrom);
+  if (filters.yearTo !== null) params = params.set('year_to', filters.yearTo);
+  if (filters.fileType !== '') params = params.set('file_type', filters.fileType);
   return params;
 }

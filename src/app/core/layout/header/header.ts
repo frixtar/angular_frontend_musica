@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
-import { Router, RouterLink, RouterLinkActive } from '@angular/router';
+import { IsActiveMatchOptions, Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { PERMISSIONS } from '../../models/user.model';
 import { AuthService } from '../../services/auth.service';
 import { HasPermissionDirective } from '../../../shared/directives/has-permission.directive';
@@ -16,6 +16,13 @@ export class Header {
 
   protected readonly user = this.auth.user;
   protected readonly permissions = PERMISSIONS;
+  /** «Catálogo» sigue activo con búsqueda y filtros en la URL, pero no en /pieces/:uuid. */
+  protected readonly catalogActiveOptions: IsActiveMatchOptions = {
+    paths: 'exact',
+    queryParams: 'ignored',
+    matrixParams: 'ignored',
+    fragment: 'ignored',
+  };
   protected readonly loggingOut = signal(false);
 
   protected logout(): void {

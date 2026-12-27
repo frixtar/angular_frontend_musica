@@ -1,4 +1,5 @@
-import { Routes } from '@angular/router';
+import { inject } from '@angular/core';
+import { Router, Routes } from '@angular/router';
 import { authGuard, permissionGuard } from './core/guards/auth.guards';
 import { PERMISSIONS } from './core/models/user.model';
 
@@ -11,12 +12,24 @@ export const routes: Routes = [
   {
     path: 'pieces',
     canActivate: [authGuard, permissionGuard(PERMISSIONS.pieceView)],
-    loadChildren: () => import('./features/pieces/pieces.routes').then((m) => m.PIECES_ROUTES),
+    children: [
+      // /pieces: el buscador facetado es la vista principal del catálogo.
+      {
+        path: '',
+        pathMatch: 'full',
+        loadChildren: () => import('./features/search/search.routes').then((m) => m.SEARCH_ROUTES),
+      },
+      // /pieces/new, /pieces/:uuid y /pieces/:uuid/edit.
+      {
+        path: '',
+        loadChildren: () => import('./features/pieces/pieces.routes').then((m) => m.PIECES_ROUTES),
+      },
+    ],
   },
+  // Enlaces antiguos del buscador: redirigen al catálogo conservando sus queryParams.
   {
     path: 'buscar',
-    canActivate: [authGuard, permissionGuard(PERMISSIONS.pieceView)],
-    loadChildren: () => import('./features/search/search.routes').then((m) => m.SEARCH_ROUTES),
+    redirectTo: ({ queryParams }) => inject(Router).createUrlTree(['/pieces'], { queryParams }),
   },
   {
     path: 'acceso-denegado',

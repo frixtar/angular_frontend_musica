@@ -40,7 +40,7 @@ describe('App', () => {
 
   it('con sesión muestra la navegación según los permisos', async () => {
     await signInWith(['piece:view']);
-    expect(navLinks()).toEqual(['Biblioteca Musical', 'Catálogo', 'Búsqueda']);
+    expect(navLinks()).toEqual(['Biblioteca Musical', 'Catálogo']);
     expect((fixture.nativeElement as HTMLElement).textContent).toContain('Ana');
   });
 
