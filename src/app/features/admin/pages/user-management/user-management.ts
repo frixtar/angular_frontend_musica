@@ -1,4 +1,4 @@
-import { DatePipe } from '@angular/common';
+import { DatePipe, NgTemplateOutlet } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -88,7 +88,7 @@ function sameFilters(a: AdminUserFilters, b: AdminUserFilters): boolean {
  */
 @Component({
   selector: 'app-user-management',
-  imports: [DatePipe, ReactiveFormsModule, Icon, Paginator, ConfirmDialog, UserCreateDialog],
+  imports: [DatePipe, NgTemplateOutlet, ReactiveFormsModule, Icon, Paginator, ConfirmDialog, UserCreateDialog],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './user-management.html',
 })

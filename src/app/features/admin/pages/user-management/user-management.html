@@ -82,100 +82,63 @@
       {{ meta.total }} usuario{{ meta.total === 1 ? '' : 's' }}
     </p>
 
-    <div class="card overflow-x-auto transition-opacity" [class.opacity-60]="loading()" [attr.aria-busy]="loading()">
-      <table class="table-std min-w-[760px]">
-        <caption class="sr-only">Usuarios de la biblioteca</caption>
-        <thead>
-          <tr>
-            <th scope="col">Usuario</th>
-            <th scope="col">Rol asignado</th>
-            <th scope="col">Estado de cuenta</th>
-            <th scope="col">Fecha de registro</th>
-          </tr>
-        </thead>
-        <tbody>
-          @for (usuario of users(); track usuario.id) {
-            <tr class="transition-colors hover:bg-surface" [class.bg-surface]="!usuario.isActive">
-              <td>
-                <div class="flex items-center gap-gutter-sm">
-                  <span
-                    class="flex size-9 shrink-0 items-center justify-center rounded-full text-label-md"
-                    [class]="usuario.isActive ? 'bg-primary text-on-primary' : 'bg-surface-muted text-text-muted'"
-                    aria-hidden="true"
-                  >
-                    {{ initials(usuario.name) }}
-                  </span>
-                  <div class="min-w-0">
-                    <p class="flex items-center gap-gutter-xs text-label-lg" [class.text-text-muted]="!usuario.isActive">
-                      {{ usuario.name }}
-                      @if (isSelf(usuario)) {
-                        <span class="badge badge-primary px-1.5 py-0">tú</span>
-                      }
-                    </p>
-                    <p class="truncate text-body-sm text-text-secondary">{{ usuario.email }}</p>
-                  </div>
-                </div>
-              </td>
-              <td>
-                <select
-                  [class]="'role-select ' + roleTone(usuario)"
-                  [attr.aria-label]="'Rol de ' + usuario.name"
-                  [disabled]="isSelf(usuario) || busyUserId() === usuario.id"
-                  [title]="isSelf(usuario) ? 'No puedes cambiar tu propio rol' : ''"
-                  (change)="changeRole(usuario, $event)"
-                >
-                  @if (usuario.roles.length !== 1) {
-                    <option [value]="multipleRoles" disabled [selected]="true">
-                      {{ usuario.roles.length === 0 ? 'Sin rol' : 'Varios: ' + roleSummary(usuario) }}
-                    </option>
-                  }
-                  @for (rol of roleNames; track rol) {
-                    <option [value]="rol" [selected]="usuario.roles.length === 1 && usuario.roles[0] === rol">
-                      {{ roleLabels[rol] }}
-                    </option>
-                  }
-                </select>
-              </td>
-              <td>
-                <div class="flex items-center gap-gutter-sm">
-                  <button
-                    type="button"
-                    role="switch"
-                    class="relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-50"
-                    [class.bg-success]="usuario.isActive"
-                    [class.bg-border-subtle]="!usuario.isActive"
-                    [attr.aria-checked]="usuario.isActive"
-                    [attr.aria-label]="'Cuenta activa de ' + usuario.name"
-                    [disabled]="isSelf(usuario) || busyUserId() === usuario.id"
-                    (click)="toggleActive(usuario)"
-                  >
-                    <span
-                      class="inline-block size-4 rounded-full bg-surface-card shadow transition-transform"
-                      [class.translate-x-[18px]]="usuario.isActive"
-                      [class.translate-x-0.5]="!usuario.isActive"
-                      aria-hidden="true"
-                    ></span>
-                  </button>
-                  <span
-                    [class]="usuario.isActive ? 'text-label-md text-success' : 'text-label-md text-text-muted'"
-                  >
-                    {{ usuario.isActive ? 'Activa' : 'Desactivada' }}
-                  </span>
-                </div>
-              </td>
-              <td class="whitespace-nowrap text-body-md text-text-secondary tabular-nums">
-                <time [attr.datetime]="usuario.createdAt">{{ usuario.createdAt | date: 'dd/MM/yyyy' }}</time>
-              </td>
-            </tr>
-          } @empty {
+    <div class="transition-opacity" [class.opacity-60]="loading()" [attr.aria-busy]="loading()">
+      <!-- Móvil (< md): una tarjeta por usuario -->
+      <ul class="flex flex-col gap-gutter-sm md:hidden" aria-label="Usuarios de la biblioteca">
+        @for (usuario of users(); track usuario.id) {
+          <li class="card flex flex-col gap-gutter-md p-gutter-md" [class.bg-surface]="!usuario.isActive">
+            <div class="flex items-start justify-between gap-gutter-sm">
+              <ng-container *ngTemplateOutlet="identidad; context: { $implicit: usuario }" />
+              <time
+                class="shrink-0 text-body-sm text-text-secondary tabular-nums"
+                [attr.datetime]="usuario.createdAt"
+                [attr.aria-label]="'Registrado el ' + (usuario.createdAt | date: 'dd/MM/yyyy')"
+              >{{ usuario.createdAt | date: 'dd/MM/yyyy' }}</time>
+            </div>
+            <div class="flex flex-wrap items-center justify-between gap-gutter-sm border-t border-border-subtle pt-gutter-sm">
+              <ng-container *ngTemplateOutlet="selectorRol; context: { $implicit: usuario }" />
+              <ng-container *ngTemplateOutlet="estadoCuenta; context: { $implicit: usuario }" />
+            </div>
+          </li>
+        } @empty {
+          <li class="card py-section text-center text-body-md text-text-secondary">
+            No hay usuarios con estos filtros.
+          </li>
+        }
+      </ul>
+
+      <!-- Tablet y escritorio (>= md): tabla -->
+      <div class="card hidden overflow-x-auto md:block">
+        <table class="table-std min-w-[760px]">
+          <caption class="sr-only">Usuarios de la biblioteca</caption>
+          <thead>
             <tr>
-              <td colspan="4" class="py-section text-center text-body-md text-text-secondary">
-                No hay usuarios con estos filtros.
-              </td>
+              <th scope="col">Usuario</th>
+              <th scope="col">Rol asignado</th>
+              <th scope="col">Estado de cuenta</th>
+              <th scope="col">Fecha de registro</th>
             </tr>
-          }
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            @for (usuario of users(); track usuario.id) {
+              <tr class="transition-colors hover:bg-surface" [class.bg-surface]="!usuario.isActive">
+                <td><ng-container *ngTemplateOutlet="identidad; context: { $implicit: usuario }" /></td>
+                <td><ng-container *ngTemplateOutlet="selectorRol; context: { $implicit: usuario }" /></td>
+                <td><ng-container *ngTemplateOutlet="estadoCuenta; context: { $implicit: usuario }" /></td>
+                <td class="whitespace-nowrap text-body-md text-text-secondary tabular-nums">
+                  <time [attr.datetime]="usuario.createdAt">{{ usuario.createdAt | date: 'dd/MM/yyyy' }}</time>
+                </td>
+              </tr>
+            } @empty {
+              <tr>
+                <td colspan="4" class="py-section text-center text-body-md text-text-secondary">
+                  No hay usuarios con estos filtros.
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
     </div>
 
     <app-paginator
@@ -216,3 +179,71 @@
 @if (creatingUser()) {
   <app-user-create-dialog (created)="onUserCreated($event)" (cancelled)="closeCreate()" />
 }
+
+<ng-template #identidad let-usuario>
+  <div class="flex min-w-0 items-center gap-gutter-sm">
+    <span
+      class="flex size-9 shrink-0 items-center justify-center rounded-full text-label-md"
+      [class]="usuario.isActive ? 'bg-primary text-on-primary' : 'bg-surface-muted text-text-muted'"
+      aria-hidden="true"
+    >
+      {{ initials(usuario.name) }}
+    </span>
+    <div class="min-w-0">
+      <p class="flex items-center gap-gutter-xs text-label-lg" [class.text-text-muted]="!usuario.isActive">
+        {{ usuario.name }}
+        @if (isSelf(usuario)) {
+          <span class="badge badge-primary px-1.5 py-0">tú</span>
+        }
+      </p>
+      <p class="truncate text-body-sm text-text-secondary">{{ usuario.email }}</p>
+    </div>
+  </div>
+</ng-template>
+
+<ng-template #selectorRol let-usuario>
+  <select
+    [class]="'role-select ' + roleTone(usuario)"
+    [attr.aria-label]="'Rol de ' + usuario.name"
+    [disabled]="isSelf(usuario) || busyUserId() === usuario.id"
+    [title]="isSelf(usuario) ? 'No puedes cambiar tu propio rol' : ''"
+    (change)="changeRole(usuario, $event)"
+  >
+    @if (usuario.roles.length !== 1) {
+      <option [value]="multipleRoles" disabled [selected]="true">
+        {{ usuario.roles.length === 0 ? 'Sin rol' : 'Varios: ' + roleSummary(usuario) }}
+      </option>
+    }
+    @for (rol of roleNames; track rol) {
+      <option [value]="rol" [selected]="usuario.roles.length === 1 && usuario.roles[0] === rol">
+        {{ roleLabels[rol] }}
+      </option>
+    }
+  </select>
+</ng-template>
+
+<ng-template #estadoCuenta let-usuario>
+  <div class="flex items-center gap-gutter-sm">
+    <button
+      type="button"
+      role="switch"
+      class="relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-50"
+      [class.bg-success]="usuario.isActive"
+      [class.bg-border-subtle]="!usuario.isActive"
+      [attr.aria-checked]="usuario.isActive"
+      [attr.aria-label]="'Cuenta activa de ' + usuario.name"
+      [disabled]="isSelf(usuario) || busyUserId() === usuario.id"
+      (click)="toggleActive(usuario)"
+    >
+      <span
+        class="inline-block size-4 rounded-full bg-surface-card shadow transition-transform"
+        [class.translate-x-[18px]]="usuario.isActive"
+        [class.translate-x-0.5]="!usuario.isActive"
+        aria-hidden="true"
+      ></span>
+    </button>
+    <span [class]="usuario.isActive ? 'text-label-md text-success' : 'text-label-md text-text-muted'">
+      {{ usuario.isActive ? 'Activa' : 'Desactivada' }}
+    </span>
+  </div>
+</ng-template>

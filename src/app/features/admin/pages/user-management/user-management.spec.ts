@@ -208,6 +208,36 @@ describe('UserManagement', () => {
     expect(confirmDialog()).toBeNull();
   });
 
+  it('en móvil cada usuario es una tarjeta con los mismos controles que la fila', async () => {
+    const card = (name: string): HTMLLIElement => {
+      const found = Array.from(
+        element.querySelectorAll<HTMLLIElement>('ul[aria-label="Usuarios de la biblioteca"] > li'),
+      ).find((li) => li.textContent?.includes(name));
+      if (!found) throw new Error(`No hay tarjeta para ${name}`);
+      return found;
+    };
+
+    const bruno = card('Bruno');
+    expect(bruno.textContent).toContain('bruno@example.test');
+    expect(bruno.querySelector('[role="switch"]')?.getAttribute('aria-checked')).toBe('true');
+    expect(card('Ana').querySelector('select')!.disabled).toBe(true);
+
+    const select = bruno.querySelector('select')!;
+    select.value = 'librarian';
+    select.dispatchEvent(new Event('change'));
+    await settle();
+    dialogButton('Cambiar a bibliotecario').click();
+    await settle();
+    http
+      .expectOne({ method: 'PUT', url: `${USERS_URL}/2/roles` })
+      .flush({ data: apiUser(2, 'Bruno', ['librarian']) });
+    await settle();
+
+    // Tarjeta y fila salen del mismo estado.
+    expect(card('Bruno').querySelector('select')!.value).toBe('librarian');
+    expect(roleSelect('Bruno').value).toBe('librarian');
+  });
+
   it('cancelar el cambio de rol no envía nada y restaura el selector', async () => {
     const select = roleSelect('Bruno');
     select.value = 'admin';
