@@ -20,6 +20,7 @@ import {
 } from '@angular/forms';
 import { map } from 'rxjs';
 import { fieldErrorMessage } from '../../../../core/forms/field-error';
+import { passwordStrengthValidator, passwordsMatch } from '../../../../core/forms/password-validators';
 import {
   applyValidationErrors,
   errorMessage,
@@ -30,28 +31,13 @@ import { FocusTrapDirective } from '../../../../shared/directives/focus-trap.dir
 import { Icon } from '../../../../shared/components/icon/icon';
 import { AdminUserService } from '../../services/admin-user.service';
 
-/** Mismas reglas que la API: mínimo 8 caracteres, con letras y números. */
-export const passwordStrengthValidator: ValidatorFn = (
-  control: AbstractControl,
-): ValidationErrors | null => {
-  const value: unknown = control.value;
-  if (typeof value !== 'string' || value === '') return null;
-  const strong = value.length >= 8 && /\p{L}/u.test(value) && /\p{N}/u.test(value);
-  return strong ? null : { message: 'Mínimo 8 caracteres, con letras y números.' };
-};
+export { passwordStrengthValidator } from '../../../../core/forms/password-validators';
 
 /** Al menos un rol marcado en el grupo de casillas. */
 const atLeastOneRole: ValidatorFn = (group: AbstractControl): ValidationErrors | null =>
   Object.values(group.value as Record<string, boolean>).some(Boolean)
     ? null
     : { message: 'Elige al menos un rol.' };
-
-/** La confirmación debe coincidir con la contraseña. */
-const passwordsMatch: ValidatorFn = (group: AbstractControl): ValidationErrors | null => {
-  const password: unknown = group.get('password')?.value;
-  const confirmation: unknown = group.get('password_confirmation')?.value;
-  return confirmation === '' || password === confirmation ? null : { passwordMismatch: true };
-};
 
 /**
  * Diálogo de alta de usuario (contrato B5). El administrador elige la contraseña

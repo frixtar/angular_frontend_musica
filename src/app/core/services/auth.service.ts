@@ -7,6 +7,7 @@ import {
   ApiAuthResponse,
   ApiUser,
   LoginCredentials,
+  RegisterData,
   Permission,
   User,
   toUser,
@@ -48,14 +49,27 @@ export class AuthService {
         password: credentials.password,
         device_name: DEVICE_NAME,
       })
-      .pipe(
-        map((response) => {
-          const user = toUser(response.data);
-          this.tokenStorage.set(response.meta.token);
-          this._user.set(user);
-          return user;
-        }),
-      );
+      .pipe(map((response) => this.startSession(response)));
+  }
+
+  /** Alta pública (POST /auth/register): la API crea la cuenta como Lector y devuelve su token. */
+  register(data: RegisterData): Observable<User> {
+    return this.http
+      .post<ApiAuthResponse>(`${this.apiUrl}/auth/register`, {
+        name: data.name,
+        email: data.email,
+        password: data.password,
+        password_confirmation: data.password_confirmation,
+        device_name: DEVICE_NAME,
+      })
+      .pipe(map((response) => this.startSession(response)));
+  }
+
+  private startSession(response: ApiAuthResponse): User {
+    const user = toUser(response.data);
+    this.tokenStorage.set(response.meta.token);
+    this._user.set(user);
+    return user;
   }
 
   /**

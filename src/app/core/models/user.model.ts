@@ -73,6 +73,13 @@ export interface LoginCredentials {
   password: string;
 }
 
+export interface RegisterData {
+  name: string;
+  email: string;
+  password: string;
+  password_confirmation: string;
+}
+
 /** Respuesta de POST /auth/login y /auth/register. */
 export interface ApiAuthResponse {
   data: ApiUser;
