@@ -24,6 +24,7 @@ import { initialsOf } from '../../utils/initials';
 import { HasPermissionDirective } from '../../../shared/directives/has-permission.directive';
 import { Icon } from '../../../shared/components/icon/icon';
 import { Logo } from '../../../shared/components/logo/logo';
+import { ThemeToggle } from '../../../shared/components/theme-toggle/theme-toggle';
 import { ToastContainer } from '../toast-container/toast-container';
 
 /**
@@ -39,6 +40,7 @@ import { ToastContainer } from '../toast-container/toast-container';
     HasPermissionDirective,
     Icon,
     Logo,
+    ThemeToggle,
     ToastContainer,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,

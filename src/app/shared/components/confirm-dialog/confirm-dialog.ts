@@ -22,7 +22,7 @@ import { Icon } from '../icon/icon';
   host: { '(document:keydown.escape)': 'cancel()' },
   template: `
     <div
-      class="fixed inset-0 z-50 flex items-center justify-center bg-primary/40 p-gutter-md"
+      class="fixed inset-0 z-50 flex items-center justify-center bg-scrim/50 p-gutter-md"
       (click)="cancel()"
     >
       <div

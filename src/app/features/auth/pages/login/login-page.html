@@ -1,10 +1,10 @@
 <div class="flex min-h-screen flex-col lg:flex-row">
   <!-- Panel editorial con fondo animado -->
   <aside
-    class="relative isolate flex min-h-[320px] flex-col justify-between overflow-hidden bg-primary p-gutter-xl text-on-primary lg:min-h-screen lg:w-[45%]"
+    class="relative isolate flex min-h-[320px] flex-col justify-between overflow-hidden bg-panel p-gutter-xl text-on-panel lg:min-h-screen lg:w-[45%]"
   >
-    <span class="orb orb--indigo" aria-hidden="true"></span>
-    <span class="orb orb--amber" aria-hidden="true"></span>
+    <span class="orb orb--wine" aria-hidden="true"></span>
+    <span class="orb orb--gold" aria-hidden="true"></span>
 
     <svg
       aria-hidden="true"
@@ -23,13 +23,13 @@
           }
         </g>
         @for (note of staff.notes; track note.x) {
-          <circle [attr.cx]="note.x" [attr.cy]="staff.y + note.step * 14" r="5" [attr.fill]="note.accent ? '#D97706' : 'currentColor'" />
+          <circle [attr.cx]="note.x" [attr.cy]="staff.y + note.step * 14" r="5" [attr.fill]="note.accent ? '#FCD116' : 'currentColor'" />
           <line
             [attr.x1]="note.x + 5"
             [attr.y1]="staff.y + note.step * 14"
             [attr.x2]="note.x + 5"
             [attr.y2]="staff.y + note.step * 14 - 42"
-            [attr.stroke]="note.accent ? '#D97706' : 'currentColor'"
+            [attr.stroke]="note.accent ? '#FCD116' : 'currentColor'"
             stroke-width="1.2"
           />
         }
@@ -37,17 +37,17 @@
     </svg>
 
     <header class="relative z-10 flex items-center gap-gutter-sm">
-      <app-logo class="text-on-primary" [size]="40" />
+      <app-logo class="text-on-panel" [size]="40" />
       <div class="flex flex-col">
         <span class="text-title-md font-bold uppercase leading-tight tracking-wider">Xuxpe</span>
-        <span class="text-label-sm text-primary-container">Archivo Digital</span>
+        <span class="text-label-sm text-on-panel-muted">Archivo Digital</span>
       </div>
     </header>
 
     <div class="relative z-10 my-gutter-xl flex max-w-md flex-col gap-gutter-md">
       <div class="h-0.5 w-10 rounded-full bg-accent" aria-hidden="true"></div>
       <p class="text-display-lg-mobile text-balance lg:text-display-lg">Catálogo y Archivo de Partituras</p>
-      <p class="text-body-lg text-pretty text-primary-container">
+      <p class="text-body-lg text-pretty text-on-panel-muted">
         Centraliza repertorios sinfónicos y de cámara, comparte partituras y grabaciones de
         referencia y publica cada obra tras su revisión editorial.
       </p>
@@ -70,14 +70,15 @@
       </svg>
 
       <footer class="flex items-center justify-between gap-gutter-md border-t border-primary-hover pt-gutter-lg">
-        <span class="font-mono text-mono-sm text-primary-container">GESTIÓN DE REPERTORIO</span>
+        <span class="font-mono text-mono-sm text-on-panel-muted">GESTIÓN DE REPERTORIO</span>
         <span class="text-label-md text-accent">Acceso institucional</span>
       </footer>
     </div>
   </aside>
 
   <!-- Formularios -->
-  <main class="flex flex-1 items-center justify-center bg-surface p-gutter-xl lg:w-[55%]">
+  <main class="relative flex flex-1 items-center justify-center bg-surface p-gutter-xl lg:w-[55%]">
+    <app-theme-toggle class="absolute right-gutter-md top-gutter-md" />
     <div class="card flex w-full max-w-[440px] flex-col gap-gutter-lg p-gutter-xl">
       <div class="auth-tabs" role="tablist" aria-label="Acceso" (keydown)="onTabKeydown($event)">
         <span class="auth-tabs__pill" [class.auth-tabs__pill--end]="mode() === 'register'" aria-hidden="true"></span>

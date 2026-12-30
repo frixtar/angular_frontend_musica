@@ -1,4 +1,5 @@
-/* Sistema de diseño «Compás» (Stitch: proyecto «SaaS Cultural Musical»). */
+/* Sistema de diseño «Compás» (Stitch: proyecto «SaaS Cultural Musical»).
+ * Paleta: verde #004200 (primario), guinda #7A0000 (secundario), amarillo #FCD116 (acento). */
 
 @import "tailwindcss";
 
@@ -6,32 +7,44 @@
   --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, monospace;
 
-  /* Colores */
+  /* Colores (modo claro, valores exactos de Stitch) */
   --color-surface: #f8fafc;
-  --color-on-surface: #1e293b;
+  --color-on-surface: #191d17;
   --color-surface-card: #ffffff;
-  --color-surface-muted: #eff1f3;
-  --color-on-surface-muted: #45474c;
-  --color-border-subtle: #e2e8f0;
-  --color-primary: #1e293b;
+  --color-surface-muted: #eff2e8;
+  --color-on-surface-muted: #444841;
+  --color-border-subtle: #e1e4da;
+  --color-primary: #004200;
   --color-on-primary: #ffffff;
-  --color-primary-hover: #263143;
-  --color-primary-container: #ecf1ff;
-  --color-on-primary-container: #111c2d;
-  --color-accent: #d97706;
-  --color-on-accent: #2f1500;
-  --color-accent-container: #ffede3;
-  --color-on-accent-container: #6e3900;
-  --color-text-secondary: #545f73;
-  --color-text-muted: #6c778d;
+  --color-primary-hover: #15520f;
+  --color-primary-container: #ebf3e3;
+  --color-on-primary-container: #002200;
+  --color-secondary: #7a0000;
+  --color-on-secondary: #ffffff;
+  --color-secondary-hover: #690000;
+  --color-secondary-container: #ffedea;
+  --color-on-secondary-container: #410000;
+  --color-accent: #fcd116;
+  --color-on-accent: #231b00;
+  --color-accent-container: #fff0c7;
+  --color-on-accent-container: #3b2f00;
+  --color-text-secondary: #444841;
+  --color-text-muted: #5c6058;
   --color-success: #166534;
   --color-on-success: #ffffff;
   --color-success-container: #dcfce7;
   --color-on-success-container: #14532d;
   --color-error: #ba1a1a;
   --color-on-error: #ffffff;
+  --color-error-hover: #93000a;
   --color-error-container: #ffdad6;
   --color-on-error-container: #410002;
+  /* Panel de marca (acceso): oscuro en los dos modos. */
+  --color-panel: #004200;
+  --color-on-panel: #ffffff;
+  --color-on-panel-muted: #cfe3c8;
+  /* Velo de los diálogos. */
+  --color-scrim: #0b1a0a;
 
   /* Radios: `rounded-base` equivale al `rounded` (8px) del diseño. */
   --radius-sm: 6px;
@@ -88,6 +101,54 @@
   --text-mono-sm: 12px;
   --text-mono-sm--line-height: 16px;
   --text-mono-sm--font-weight: 500;
+}
+
+/*
+ * Modo oscuro. Stitch solo define la paleta clara; estos tonos se derivan de
+ * ella (mismo verde, guinda y amarillo, aclarados para fondo oscuro) con
+ * contraste AA. `data-theme` lo pone el script de index.html antes de pintar y
+ * después ThemeService.
+ */
+:root {
+  color-scheme: light;
+}
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --color-surface: #0f130e;
+  --color-on-surface: #e2e6dc;
+  --color-surface-card: #171c16;
+  --color-surface-muted: #232922;
+  --color-on-surface-muted: #c4c8bc;
+  --color-border-subtle: #343b32;
+  --color-primary: #8ad38a;
+  --color-on-primary: #002200;
+  --color-primary-hover: #a6e3a1;
+  --color-primary-container: #1c3a19;
+  --color-on-primary-container: #c8efc2;
+  --color-secondary: #ffb4a8;
+  --color-on-secondary: #690000;
+  --color-secondary-hover: #ffcdc5;
+  --color-secondary-container: #4a1210;
+  --color-on-secondary-container: #ffdad4;
+  --color-accent: #fcd116;
+  --color-on-accent: #231b00;
+  --color-accent-container: #3a3000;
+  --color-on-accent-container: #ffe88a;
+  --color-text-secondary: #c4c8bc;
+  --color-text-muted: #9ea496;
+  --color-success: #6dd58c;
+  --color-on-success: #00391a;
+  --color-success-container: #0f3d22;
+  --color-on-success-container: #b7f1c8;
+  --color-error: #ffb4ab;
+  --color-on-error: #690005;
+  --color-error-hover: #ffdad6;
+  --color-error-container: #5f1412;
+  --color-on-error-container: #ffdad6;
+  --color-panel: #0e2a0c;
+  --color-on-panel: #ffffff;
+  --color-on-panel-muted: #cfe3c8;
+  --color-scrim: #000000;
 }
 
 @layer base {
@@ -174,7 +235,7 @@
     color: var(--color-on-error);
   }
   .btn-danger-solid:not(:disabled):hover {
-    background-color: #93000a;
+    background-color: var(--color-error-hover);
   }
   .btn-icon {
     width: 2.25rem;

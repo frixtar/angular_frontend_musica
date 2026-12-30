@@ -27,6 +27,7 @@ import { User } from '../../../../core/models/user.model';
 import { AuthService } from '../../../../core/services/auth.service';
 import { Icon } from '../../../../shared/components/icon/icon';
 import { Logo } from '../../../../shared/components/logo/logo';
+import { ThemeToggle } from '../../../../shared/components/theme-toggle/theme-toggle';
 
 export type AuthMode = 'login' | 'register';
 
@@ -51,7 +52,7 @@ const EQUALIZER_BARS = Array.from({ length: 24 }, (_, index) => ({
  */
 @Component({
   selector: 'app-login-page',
-  imports: [Icon, Logo, ReactiveFormsModule],
+  imports: [Icon, Logo, ReactiveFormsModule, ThemeToggle],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './login-page.html',
   styleUrl: './login-page.css',
