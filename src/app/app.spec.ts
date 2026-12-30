@@ -42,12 +42,12 @@ describe('App', () => {
   }
 
   it('sin sesión solo ofrece iniciar sesión', () => {
-    expect(navLinks()).toEqual(['Biblioteca Musical', 'Iniciar sesión']);
+    expect(navLinks()).toEqual(['Xuxpe', 'Iniciar sesión']);
   });
 
   it('con sesión muestra la navegación según los permisos', async () => {
     await signInWith(['piece:view']);
-    expect(navLinks()).toEqual(['Biblioteca Musical', 'Catálogo']);
+    expect(navLinks()).toEqual(['Xuxpe', 'Catálogo']);
     expect((fixture.nativeElement as HTMLElement).textContent).toContain('Ana');
   });
 
@@ -57,7 +57,7 @@ describe('App', () => {
   });
   it('muestra Moderación y Usuarios solo con piece:approve y user:manage', async () => {
     await signInWith(['piece:view', 'piece:approve', 'user:manage']);
-    expect(navLinks()).toEqual(['Biblioteca Musical', 'Catálogo', 'Moderación', 'Usuarios']);
+    expect(navLinks()).toEqual(['Xuxpe', 'Catálogo', 'Moderación', 'Usuarios']);
   });
 
   it('el menú de usuario muestra la cuenta, se cierra con Escape y permite salir', async () => {

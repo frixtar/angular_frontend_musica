@@ -23,6 +23,7 @@ import { NotificationService } from '../../services/notification.service';
 import { initialsOf } from '../../utils/initials';
 import { HasPermissionDirective } from '../../../shared/directives/has-permission.directive';
 import { Icon } from '../../../shared/components/icon/icon';
+import { Logo } from '../../../shared/components/logo/logo';
 import { ToastContainer } from '../toast-container/toast-container';
 
 /**
@@ -37,6 +38,7 @@ import { ToastContainer } from '../toast-container/toast-container';
     RouterLinkActive,
     HasPermissionDirective,
     Icon,
+    Logo,
     ToastContainer,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
