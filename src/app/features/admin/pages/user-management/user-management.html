@@ -1,0 +1,249 @@
+<section class="page-band">
+  <div class="page-container flex flex-col gap-gutter-lg py-gutter-lg">
+    <div class="flex flex-col justify-between gap-gutter-md md:flex-row md:items-end">
+      <div class="flex flex-col gap-gutter-xs">
+        <h1 class="text-headline-lg">Usuarios y roles</h1>
+        <p class="max-w-2xl text-body-md text-text-secondary">
+          Da de alta cuentas, asigna roles y activa o desactiva accesos. Desactivar una cuenta cierra sus sesiones al momento.
+        </p>
+      </div>
+      <button type="button" class="btn btn-primary self-start md:self-auto" (click)="openCreate()">
+        <app-icon name="plus" [size]="18" />
+        Nuevo usuario
+      </button>
+    </div>
+
+    <form
+      class="flex flex-col gap-gutter-md xl:flex-row xl:items-center xl:justify-between"
+      role="search"
+      [formGroup]="filtersForm"
+      (submit)="$event.preventDefault()"
+    >
+      <div class="flex flex-wrap gap-gutter-xs" role="group" aria-label="Filtrar por rol">
+        <button
+          type="button"
+          class="tab-pill"
+          [attr.aria-pressed]="roleFilter() === ''"
+          (click)="setRoleFilter('')"
+        >
+          Todos
+        </button>
+        @for (rol of roleNames; track rol) {
+          <button
+            type="button"
+            class="tab-pill"
+            [attr.aria-pressed]="roleFilter() === rol"
+            (click)="setRoleFilter(rol)"
+          >
+            {{ roleLabels[rol] }}
+          </button>
+        }
+      </div>
+
+      <div class="flex flex-wrap items-center gap-gutter-sm">
+        <label class="relative min-w-64 flex-1">
+          <span class="sr-only">Buscar por nombre o correo</span>
+          <app-icon
+            name="search"
+            [size]="18"
+            class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-text-muted"
+          />
+          <input
+            type="search"
+            formControlName="search"
+            placeholder="Buscar por nombre o correo…"
+            class="input bg-surface pl-10"
+          />
+        </label>
+        <label>
+          <span class="sr-only">Estado de la cuenta</span>
+          <select formControlName="status" class="input bg-surface">
+            <option value="">Todos los estados</option>
+            <option value="active">Activos</option>
+            <option value="inactive">Desactivados</option>
+          </select>
+        </label>
+        <button type="button" class="btn btn-secondary" (click)="clearFilters()">Limpiar</button>
+      </div>
+    </form>
+  </div>
+</section>
+
+<section class="page-container flex flex-col gap-gutter-lg py-gutter-xl">
+  @if (error(); as mensaje) {
+    <div class="alert-error" role="alert">
+      <span>{{ mensaje }}</span>
+      <button type="button" class="btn btn-secondary btn-sm" (click)="retry()">Reintentar</button>
+    </div>
+  }
+
+  @if (paginationMeta(); as meta) {
+    <p class="text-body-md text-text-secondary tabular-nums" aria-live="polite">
+      {{ meta.total }} usuario{{ meta.total === 1 ? '' : 's' }}
+    </p>
+
+    <div class="transition-opacity" [class.opacity-60]="loading()" [attr.aria-busy]="loading()">
+      <!-- Móvil (< md): una tarjeta por usuario -->
+      <ul class="flex flex-col gap-gutter-sm md:hidden" aria-label="Usuarios de la biblioteca">
+        @for (usuario of users(); track usuario.id) {
+          <li class="card flex flex-col gap-gutter-md p-gutter-md" [class.bg-surface]="!usuario.isActive">
+            <div class="flex items-start justify-between gap-gutter-sm">
+              <ng-container *ngTemplateOutlet="identidad; context: { $implicit: usuario }" />
+              <time
+                class="shrink-0 text-body-sm text-text-secondary tabular-nums"
+                [attr.datetime]="usuario.createdAt"
+                [attr.aria-label]="'Registrado el ' + (usuario.createdAt | date: 'dd/MM/yyyy')"
+              >{{ usuario.createdAt | date: 'dd/MM/yyyy' }}</time>
+            </div>
+            <div class="flex flex-wrap items-center justify-between gap-gutter-sm border-t border-border-subtle pt-gutter-sm">
+              <ng-container *ngTemplateOutlet="selectorRol; context: { $implicit: usuario }" />
+              <ng-container *ngTemplateOutlet="estadoCuenta; context: { $implicit: usuario }" />
+            </div>
+          </li>
+        } @empty {
+          <li class="card py-section text-center text-body-md text-text-secondary">
+            No hay usuarios con estos filtros.
+          </li>
+        }
+      </ul>
+
+      <!-- Tablet y escritorio (>= md): tabla -->
+      <div class="card hidden overflow-x-auto md:block">
+        <table class="table-std min-w-[760px]">
+          <caption class="sr-only">Usuarios de la biblioteca</caption>
+          <thead>
+            <tr>
+              <th scope="col">Usuario</th>
+              <th scope="col">Rol asignado</th>
+              <th scope="col">Estado de cuenta</th>
+              <th scope="col">Fecha de registro</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (usuario of users(); track usuario.id) {
+              <tr class="transition-colors hover:bg-surface" [class.bg-surface]="!usuario.isActive">
+                <td><ng-container *ngTemplateOutlet="identidad; context: { $implicit: usuario }" /></td>
+                <td><ng-container *ngTemplateOutlet="selectorRol; context: { $implicit: usuario }" /></td>
+                <td><ng-container *ngTemplateOutlet="estadoCuenta; context: { $implicit: usuario }" /></td>
+                <td class="whitespace-nowrap text-body-md text-text-secondary tabular-nums">
+                  <time [attr.datetime]="usuario.createdAt">{{ usuario.createdAt | date: 'dd/MM/yyyy' }}</time>
+                </td>
+              </tr>
+            } @empty {
+              <tr>
+                <td colspan="4" class="py-section text-center text-body-md text-text-secondary">
+                  No hay usuarios con estos filtros.
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <app-paginator
+      [currentPage]="meta.currentPage"
+      [lastPage]="meta.lastPage"
+      [disabled]="loading()"
+      (pageChange)="goToPage($event)"
+    />
+  } @else if (loading()) {
+    <p class="text-body-md text-text-secondary" role="status">Cargando usuarios…</p>
+  }
+</section>
+
+@if (pendingDeactivation(); as usuario) {
+  <app-confirm-dialog
+    title="Desactivar cuenta"
+    [message]="usuario.name + ' no podrá iniciar sesión y sus sesiones abiertas se cerrarán al momento. Podrás reactivarla cuando quieras.'"
+    confirmLabel="Desactivar"
+    tone="danger"
+    [busy]="busyUserId() === usuario.id"
+    (confirmed)="confirmDeactivation()"
+    (cancelled)="cancelDeactivation()"
+  />
+}
+
+@if (pendingRoleChange(); as cambio) {
+  <app-confirm-dialog
+    title="Cambiar rol"
+    [message]="roleChangeText()?.message ?? ''"
+    [confirmLabel]="'Cambiar a ' + roleLabels[cambio.role].toLowerCase()"
+    [tone]="roleChangeText()?.risky ? 'danger' : 'primary'"
+    [busy]="busyUserId() === cambio.user.id"
+    (confirmed)="confirmRoleChange()"
+    (cancelled)="cancelRoleChange()"
+  />
+}
+
+@if (creatingUser()) {
+  <app-user-create-dialog (created)="onUserCreated($event)" (cancelled)="closeCreate()" />
+}
+
+<ng-template #identidad let-usuario>
+  <div class="flex min-w-0 items-center gap-gutter-sm">
+    <span
+      class="flex size-9 shrink-0 items-center justify-center rounded-full text-label-md"
+      [class]="usuario.isActive ? 'bg-primary text-on-primary' : 'bg-surface-muted text-text-muted'"
+      aria-hidden="true"
+    >
+      {{ initials(usuario.name) }}
+    </span>
+    <div class="min-w-0">
+      <p class="flex items-center gap-gutter-xs text-label-lg" [class.text-text-muted]="!usuario.isActive">
+        {{ usuario.name }}
+        @if (isSelf(usuario)) {
+          <span class="badge badge-primary px-1.5 py-0">tú</span>
+        }
+      </p>
+      <p class="truncate text-body-sm text-text-secondary">{{ usuario.email }}</p>
+    </div>
+  </div>
+</ng-template>
+
+<ng-template #selectorRol let-usuario>
+  <select
+    [class]="'role-select ' + roleTone(usuario)"
+    [attr.aria-label]="'Rol de ' + usuario.name"
+    [disabled]="isSelf(usuario) || busyUserId() === usuario.id"
+    [title]="isSelf(usuario) ? 'No puedes cambiar tu propio rol' : ''"
+    (change)="changeRole(usuario, $event)"
+  >
+    @if (usuario.roles.length !== 1) {
+      <option [value]="multipleRoles" disabled [selected]="true">
+        {{ usuario.roles.length === 0 ? 'Sin rol' : 'Varios: ' + roleSummary(usuario) }}
+      </option>
+    }
+    @for (rol of roleNames; track rol) {
+      <option [value]="rol" [selected]="usuario.roles.length === 1 && usuario.roles[0] === rol">
+        {{ roleLabels[rol] }}
+      </option>
+    }
+  </select>
+</ng-template>
+
+<ng-template #estadoCuenta let-usuario>
+  <div class="flex items-center gap-gutter-sm">
+    <button
+      type="button"
+      role="switch"
+      class="relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-50"
+      [class.bg-success]="usuario.isActive"
+      [class.bg-border-subtle]="!usuario.isActive"
+      [attr.aria-checked]="usuario.isActive"
+      [attr.aria-label]="'Cuenta activa de ' + usuario.name"
+      [disabled]="isSelf(usuario) || busyUserId() === usuario.id"
+      (click)="toggleActive(usuario)"
+    >
+      <span
+        class="inline-block size-4 rounded-full bg-surface-card shadow transition-transform"
+        [class.translate-x-[18px]]="usuario.isActive"
+        [class.translate-x-0.5]="!usuario.isActive"
+        aria-hidden="true"
+      ></span>
+    </button>
+    <span [class]="usuario.isActive ? 'text-label-md text-success' : 'text-label-md text-text-muted'">
+      {{ usuario.isActive ? 'Activa' : 'Desactivada' }}
+    </span>
+  </div>
+</ng-template>

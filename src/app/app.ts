@@ -1,15 +1,10 @@
 import { Component } from '@angular/core';
-import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { MainLayout } from './core/layout/main-layout/main-layout';
 
 @Component({
   selector: 'app-root',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive],
+  imports: [MainLayout],
   templateUrl: './app.html',
-  styleUrl: './app.css'
+  styleUrl: './app.css',
 })
-export class App {
-  protected readonly enlaces = [
-    { ruta: '/buscar', etiqueta: 'Buscar' },
-    { ruta: '/agregar', etiqueta: 'Agregar documento' },
-  ];
-}
+export class App {}

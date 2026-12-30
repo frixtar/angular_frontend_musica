@@ -10,7 +10,36 @@ import { join } from 'node:path';
 const browserDistFolder = join(import.meta.dirname, '../browser');
 
 const app = express();
+
+/**
+ * Solo se renderiza para los hosts permitidos (defensa contra SSRF por la cabecera Host).
+ * Los hosts de desarrollo están en angular.json (`security.allowedHosts`); en producción
+ * añade el dominio real con la variable de entorno NG_ALLOWED_HOSTS (separados por comas).
+ */
 const angularApp = new AngularNodeAppEngine();
+
+/**
+ * No revelar la tecnología del servidor.
+ */
+app.disable('x-powered-by');
+
+/**
+ * Cabeceras de seguridad para todas las respuestas. La CSP no restringe script-src:
+ * `security.autoCsp` no es compatible con SSR y el SSR inyecta scripts en línea
+ * (hidratación, event replay); para eso haría falta un nonce por petición (ngCspNonce).
+ */
+app.use((_req, res, next) => {
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('X-Frame-Options', 'DENY');
+  res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+  res.setHeader('Cross-Origin-Opener-Policy', 'same-origin');
+  res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+  res.setHeader(
+    'Content-Security-Policy',
+    "frame-ancestors 'none'; base-uri 'self'; object-src 'none'; form-action 'self'",
+  );
+  next();
+});
 
 /**
  * Example Express Rest API endpoints can be defined here.
@@ -41,9 +70,7 @@ app.use(
 app.use((req, res, next) => {
   angularApp
     .handle(req)
-    .then((response) =>
-      response ? writeResponseToNodeResponse(response, res) : next(),
-    )
+    .then((response) => (response ? writeResponseToNodeResponse(response, res) : next()))
     .catch(next);
 });
 

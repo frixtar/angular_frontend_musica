@@ -1,0 +1,279 @@
+<section class="page-band">
+  <div class="page-container flex flex-col justify-between gap-gutter-md py-gutter-lg md:flex-row md:items-end">
+    <div class="flex flex-col gap-gutter-xs">
+      <h1 class="text-headline-lg">Moderación de piezas</h1>
+      <p class="max-w-2xl text-body-md text-text-secondary">
+        Piezas enviadas a revisión. Al aprobarlas se publican en el catálogo; al archivarlas salen de la cola.
+      </p>
+    </div>
+    @if (paginationMeta(); as meta) {
+      <div class="card flex min-w-52 items-center gap-gutter-md px-gutter-lg py-gutter-md">
+        <span class="flex size-10 items-center justify-center rounded-base bg-accent-container text-on-accent-container" aria-hidden="true">
+          <app-icon name="clock" />
+        </span>
+        <p class="text-label-md text-text-secondary" aria-live="polite">
+          <span class="block text-headline-lg text-on-surface tabular-nums">{{ meta.total }}</span> pieza{{ meta.total === 1 ? '' : 's' }} pendiente{{ meta.total === 1 ? '' : 's' }}
+        </p>
+      </div>
+    }
+  </div>
+</section>
+
+<section class="page-container flex flex-col gap-gutter-lg py-gutter-xl">
+  @if (error(); as mensaje) {
+    <div class="alert-error" role="alert">
+      <span>{{ mensaje }}</span>
+      <button type="button" class="btn btn-secondary btn-sm" (click)="retry()">Reintentar</button>
+    </div>
+  }
+
+  @if (paginationMeta(); as meta) {
+    @if (pieces().length === 0) {
+      <div class="flex flex-col items-center gap-gutter-sm rounded-md border border-dashed border-border-subtle bg-surface-card p-section text-center text-body-md text-text-secondary">
+        <app-icon name="check-circle" [size]="28" class="text-success" />
+        No hay piezas pendientes de revisión. ¡Cola al día!
+      </div>
+    } @else {
+      <div
+        class="card overflow-x-auto transition-opacity"
+        [class.opacity-60]="loading()"
+        [attr.aria-busy]="loading()"
+      >
+        <table class="table-std min-w-[860px]">
+          <caption class="sr-only">Piezas pendientes de revisión</caption>
+          <thead>
+            <tr>
+              <th scope="col">Obra</th>
+              <th scope="col">Género</th>
+              <th scope="col">Subida por</th>
+              <th scope="col">Archivos</th>
+              <th scope="col">Estado</th>
+              <th scope="col" class="text-right">Acciones</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (pieza of pieces(); track pieza.id) {
+              <tr
+                class="transition-colors hover:bg-surface"
+                [class.bg-primary-container]="previewId() === pieza.id"
+              >
+                <td class="max-w-xs">
+                  <p class="text-label-lg text-on-surface">{{ pieza.title }}</p>
+                  <p class="truncate text-body-sm text-text-secondary">
+                    {{ composers(pieza) || pieza.subtitle || '—' }}
+                  </p>
+                </td>
+                <td class="text-body-md">{{ pieza.genre?.name ?? '—' }}</td>
+                <td>
+                  <p class="text-body-md">{{ pieza.createdBy?.name ?? '—' }}</p>
+                  <time class="text-body-sm text-text-muted tabular-nums" [attr.datetime]="pieza.createdAt">
+                    {{ pieza.createdAt | date: 'dd/MM/yyyy' }}
+                  </time>
+                </td>
+                <td>
+                  <span class="inline-flex items-center gap-gutter-xs text-body-md text-text-secondary tabular-nums">
+                    <app-icon name="file" [size]="16" />
+                    {{ pieza.filesCount }}
+                  </span>
+                </td>
+                <td><app-status-badge [status]="pieza.status" /></td>
+                <td>
+                  <div class="flex items-center justify-end gap-gutter-xs">
+                    <button
+                      type="button"
+                      class="btn btn-secondary btn-icon"
+                      [attr.aria-label]="'Vista previa de ' + pieza.title"
+                      [attr.aria-pressed]="previewId() === pieza.id"
+                      (click)="openPreview(pieza)"
+                    >
+                      <app-icon name="eye" [size]="18" />
+                    </button>
+                    <button
+                      type="button"
+                      class="btn btn-success btn-sm"
+                      [attr.aria-label]="'Aprobar ' + pieza.title"
+                      (click)="ask(pieza, 'approve')"
+                    >
+                      <app-icon name="check" [size]="16" />
+                      Aprobar
+                    </button>
+                    <button
+                      type="button"
+                      class="btn btn-secondary btn-sm"
+                      [attr.aria-label]="'Archivar ' + pieza.title"
+                      (click)="ask(pieza, 'archive')"
+                    >
+                      <app-icon name="archive" [size]="16" />
+                      Archivar
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+
+    <app-paginator
+      [currentPage]="meta.currentPage"
+      [lastPage]="meta.lastPage"
+      [disabled]="loading()"
+      (pageChange)="goToPage($event)"
+    />
+  } @else if (loading()) {
+    <p class="text-body-md text-text-secondary" role="status">Cargando la cola…</p>
+  }
+</section>
+
+<!-- Vista previa rápida -->
+@if (previewId() !== null) {
+  <div class="fixed inset-0 z-40 flex justify-end bg-scrim/40" (click)="closePreview()">
+    <aside
+      role="dialog"
+      aria-modal="true"
+      appFocusTrap
+      aria-labelledby="vista-previa-titulo"
+      class="flex h-full w-full flex-col overflow-y-auto border-l border-border-subtle bg-surface-card shadow-xl lg:w-[420px]"
+      (click)="$event.stopPropagation()"
+    >
+      <div class="flex items-start justify-between gap-gutter-md border-b border-border-subtle p-gutter-lg">
+        <div class="flex flex-col gap-gutter-xs">
+          <span class="badge badge-accent badge-dot self-start">En revisión editorial</span>
+          <h2 id="vista-previa-titulo" class="text-headline-md">
+            {{ preview()?.title ?? 'Vista previa' }}
+          </h2>
+          @if (preview()?.subtitle; as subtitulo) {
+            <p class="text-body-sm text-text-secondary">{{ subtitulo }}</p>
+          }
+        </div>
+        <button
+          #closePreviewButton
+          type="button"
+          class="btn btn-secondary btn-icon"
+          aria-label="Cerrar vista previa"
+          (click)="closePreview()"
+        >
+          <app-icon name="close" [size]="18" />
+        </button>
+      </div>
+
+      <div class="flex flex-1 flex-col gap-gutter-lg p-gutter-lg text-body-md">
+        @if (previewLoading()) {
+          <p class="text-text-secondary" role="status">Cargando…</p>
+        } @else if (previewError(); as mensaje) {
+          <p class="alert-error" role="alert">{{ mensaje }}</p>
+        } @else if (preview(); as pieza) {
+          <dl class="grid grid-cols-2 gap-gutter-md rounded-base bg-surface p-gutter-md">
+            <div class="detail-item">
+              <dt>Enviada por</dt>
+              <dd>{{ pieza.createdBy?.name ?? '—' }}</dd>
+            </div>
+            <div class="detail-item">
+              <dt>Género</dt>
+              <dd>{{ pieza.genre?.name ?? '—' }}</dd>
+            </div>
+            <div class="detail-item">
+              <dt>Año</dt>
+              <dd class="tabular-nums">{{ pieza.compositionYear ?? '—' }}</dd>
+            </div>
+            <div class="detail-item">
+              <dt>Tonalidad</dt>
+              <dd>{{ pieza.musicalKey ?? '—' }}</dd>
+            </div>
+            <div class="detail-item">
+              <dt>Duración</dt>
+              <dd class="tabular-nums">{{ (pieza.durationSeconds | duration) || '—' }}</dd>
+            </div>
+            <div class="detail-item">
+              <dt>Dificultad</dt>
+              <dd>{{ pieza.difficultyLevel ? difficultyLabel(pieza.difficultyLevel) : '—' }}</dd>
+            </div>
+          </dl>
+
+          <div class="flex flex-col gap-gutter-sm">
+            <h3 class="text-label-sm uppercase text-text-muted">Autoría</h3>
+            <ul class="flex flex-col gap-gutter-xs">
+              @for (compositor of pieza.composers; track $index) {
+                <li class="flex items-center justify-between gap-gutter-sm">
+                  {{ compositor.fullName }}
+                  <span class="badge badge-neutral">{{ roleLabel(compositor.contributionRole) }}</span>
+                </li>
+              } @empty {
+                <li class="text-text-secondary">Sin compositores.</li>
+              }
+            </ul>
+          </div>
+
+          @if (pieza.instruments.length > 0) {
+            <div class="flex flex-col gap-gutter-sm">
+              <h3 class="text-label-sm uppercase text-text-muted">Instrumentación</h3>
+              <ul class="flex flex-wrap gap-gutter-xs">
+                @for (instrumento of pieza.instruments; track instrumento.id) {
+                  <li [class]="instrumento.isSolo ? 'badge badge-accent' : 'badge badge-neutral'">
+                    {{ instrumento.name }}{{ instrumento.quantity > 1 ? ' ×' + instrumento.quantity : '' }}{{ instrumento.isSolo ? ' · solista' : '' }}
+                  </li>
+                }
+              </ul>
+            </div>
+          }
+
+          @if (pieza.tags.length > 0) {
+            <ul class="flex flex-wrap gap-gutter-xs" aria-label="Etiquetas">
+              @for (tag of pieza.tags; track tag.id) {
+                <li class="badge badge-primary">{{ tag.name }}</li>
+              }
+            </ul>
+          }
+
+          <div class="flex flex-col gap-gutter-sm">
+            <h3 class="text-label-sm uppercase text-text-muted">Documentos para revisar</h3>
+            <ul class="flex flex-col gap-gutter-xs">
+              @for (archivo of pieza.files; track archivo.id) {
+                <li class="flex items-center gap-gutter-sm rounded-base border border-border-subtle p-gutter-sm">
+                  <app-icon name="file" [size]="18" class="text-text-secondary" />
+                  <span class="min-w-0 flex-1 truncate text-label-lg">{{ archivo.label }}</span>
+                  <span class="text-body-sm text-text-muted tabular-nums">
+                    {{ fileTypeLabels[archivo.fileType] }}, {{ fileSize(archivo.sizeBytes) }}
+                  </span>
+                </li>
+              } @empty {
+                <li class="text-text-secondary">Sin archivos.</li>
+              }
+            </ul>
+          </div>
+
+          <a [routerLink]="['/pieces', pieza.id]" class="flex items-center gap-gutter-xs self-start text-label-lg text-on-accent-container hover:underline">
+            Ver ficha completa
+            <app-icon name="chevron-right" [size]="16" />
+          </a>
+        }
+      </div>
+
+      @if (preview(); as pieza) {
+        <div class="flex flex-col gap-gutter-sm border-t border-border-subtle p-gutter-lg">
+          <button type="button" class="btn btn-success w-full py-2.5" (click)="ask(pieza, 'approve')">
+            <app-icon name="check-circle" [size]="18" />
+            Aprobar y publicar
+          </button>
+          <button type="button" class="btn btn-secondary w-full py-2.5" (click)="ask(pieza, 'archive')">
+            <app-icon name="archive" [size]="18" />
+            Archivar
+          </button>
+        </div>
+      }
+    </aside>
+  </div>
+}
+
+@if (pendingAction(); as accion) {
+  <app-confirm-dialog
+    [title]="confirmTitle()"
+    [message]="confirmMessage()"
+    [confirmLabel]="accion.kind === 'approve' ? 'Aprobar' : 'Archivar'"
+    [tone]="accion.kind === 'approve' ? 'primary' : 'danger'"
+    [busy]="acting()"
+    (confirmed)="confirmAction()"
+    (cancelled)="cancelAction()"
+  />
+}

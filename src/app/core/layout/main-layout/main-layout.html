@@ -1,0 +1,151 @@
+@if (fullPage()) {
+  <router-outlet />
+} @else {
+  <div class="flex min-h-screen flex-col bg-surface">
+    <a
+      href="#contenido"
+      class="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-base focus:bg-surface-card focus:px-4 focus:py-2 focus:shadow"
+    >
+      Saltar al contenido
+    </a>
+
+    <header class="sticky top-0 z-30 border-b border-border-subtle bg-surface-card">
+      <nav
+        class="mx-auto flex min-h-16 max-w-[1440px] flex-wrap items-center gap-x-gutter-xl gap-y-gutter-sm px-gutter-md py-gutter-sm md:px-gutter-xl"
+        aria-label="Principal"
+      >
+        <a routerLink="/" class="mr-auto flex shrink-0 items-center gap-gutter-sm lg:mr-0">
+          <app-logo class="text-primary" [size]="36" />
+          <span class="flex flex-col">
+            <span class="text-title-md font-bold uppercase leading-tight tracking-wider text-primary">Xuxpe</span>
+            <span class="text-label-sm text-text-muted" aria-hidden="true">Archivo de Partituras</span>
+          </span>
+        </a>
+
+        <app-theme-toggle class="lg:order-last" />
+
+        @if (user(); as usuario) {
+          <button
+            type="button"
+            class="btn btn-secondary btn-icon lg:hidden"
+            aria-controls="nav-principal"
+            [attr.aria-expanded]="navOpen()"
+            [attr.aria-label]="navOpen() ? 'Cerrar menú' : 'Abrir menú'"
+            (click)="toggleNav()"
+          >
+            <app-icon [name]="navOpen() ? 'close' : 'menu'" />
+          </button>
+
+          <ul
+            id="nav-principal"
+            class="w-full flex-col gap-gutter-xs lg:flex lg:w-auto lg:flex-1 lg:flex-row lg:items-center"
+            [class.hidden]="!navOpen()"
+            [class.flex]="navOpen()"
+          >
+            <li *appHasPermission="permissions.pieceView">
+              <a
+                routerLink="/pieces"
+                routerLinkActive="active-link"
+                [routerLinkActiveOptions]="catalogActiveOptions"
+                ariaCurrentWhenActive="page"
+                class="nav-link"
+              >
+                Catálogo
+              </a>
+            </li>
+            <li *appHasPermission="permissions.pieceCreate">
+              <a routerLink="/pieces/new" routerLinkActive="active-link" ariaCurrentWhenActive="page" class="nav-link">
+                Registrar pieza
+              </a>
+            </li>
+            <li *appHasPermission="permissions.pieceApprove">
+              <a routerLink="/admin/moderation" routerLinkActive="active-link" ariaCurrentWhenActive="page" class="nav-link">
+                Moderación
+              </a>
+            </li>
+            <li *appHasPermission="permissions.userManage">
+              <a routerLink="/admin/users" routerLinkActive="active-link" ariaCurrentWhenActive="page" class="nav-link">
+                Usuarios
+              </a>
+            </li>
+          </ul>
+
+          <div
+            #userMenu
+            class="relative w-full items-center gap-gutter-sm lg:flex lg:w-auto"
+            [class.hidden]="!navOpen()"
+            [class.flex]="navOpen()"
+          >
+            @if (primaryRole(); as rol) {
+              <span
+                class="badge badge-dot"
+                [class.badge-primary]="rol.name === 'admin'"
+                [class.badge-accent]="rol.name !== 'admin'"
+              >
+                {{ rol.label }}
+              </span>
+            }
+            <button
+              type="button"
+              class="flex items-center gap-gutter-sm rounded-full border-l border-border-subtle py-1 pl-gutter-sm pr-gutter-sm text-label-lg text-on-surface hover:bg-surface"
+              aria-haspopup="true"
+              aria-controls="menu-usuario"
+              [attr.aria-expanded]="userMenuOpen()"
+              (click)="toggleUserMenu()"
+            >
+              <span
+                class="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary text-label-md text-on-primary"
+                aria-hidden="true"
+              >
+                {{ initials() }}
+              </span>
+              <span class="lg:hidden xl:inline">{{ usuario.name }}</span>
+              <app-icon name="chevron-down" [size]="16" class="text-text-muted" />
+            </button>
+
+            @if (userMenuOpen()) {
+              <div
+                id="menu-usuario"
+                class="card absolute right-0 top-full z-40 mt-gutter-sm flex w-72 flex-col gap-gutter-md p-gutter-md shadow-lg"
+              >
+                <div class="flex items-center gap-gutter-sm">
+                  <span
+                    class="flex size-10 shrink-0 items-center justify-center rounded-full bg-primary text-label-md text-on-primary"
+                    aria-hidden="true"
+                  >
+                    {{ initials() }}
+                  </span>
+                  <div class="min-w-0">
+                    <p class="truncate text-label-lg text-on-surface">{{ usuario.name }}</p>
+                    <p class="truncate text-body-sm text-text-secondary">{{ usuario.email }}</p>
+                  </div>
+                </div>
+                @if (roles()) {
+                  <p class="border-t border-border-subtle pt-gutter-sm text-label-md text-text-secondary">
+                    {{ roles() }}
+                  </p>
+                }
+                <button type="button" class="btn btn-secondary w-full" [disabled]="loggingOut()" (click)="logout()">
+                  <app-icon name="logout" [size]="18" />
+                  {{ loggingOut() ? 'Cerrando sesión…' : 'Cerrar sesión' }}
+                </button>
+              </div>
+            }
+          </div>
+        } @else {
+          <a routerLink="/login" class="btn btn-primary lg:ml-auto">Iniciar sesión</a>
+        }
+      </nav>
+    </header>
+
+    <main id="contenido" class="flex-1" tabindex="-1">
+      <router-outlet />
+    </main>
+
+    <app-toast-container />
+  </div>
+}
+
+@if (fullPage()) {
+  <app-toast-container />
+}

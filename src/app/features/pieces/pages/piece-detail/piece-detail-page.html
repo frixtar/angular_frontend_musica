@@ -1,0 +1,305 @@
+@if (loading()) {
+  <div class="page-container py-gutter-xl">
+    <p class="text-body-md text-text-secondary" role="status">Cargando pieza…</p>
+  </div>
+} @else if (error(); as mensaje) {
+  <div class="page-container flex flex-col gap-gutter-md py-gutter-xl">
+    <a routerLink="/pieces" class="flex items-center gap-gutter-xs text-label-lg text-text-secondary hover:text-on-surface">
+      <app-icon name="chevron-left" [size]="16" /> Volver al catálogo
+    </a>
+    <div class="alert-error" role="alert">{{ mensaje }}</div>
+  </div>
+} @else if (piece(); as pieza) {
+  <!-- Cabecera -->
+  <section class="page-band">
+    <div class="page-container flex flex-col gap-gutter-md py-gutter-lg">
+      <nav aria-label="Ruta de navegación">
+        <ol class="flex flex-wrap items-center gap-gutter-xs text-body-sm text-text-secondary">
+          <li><a routerLink="/pieces" class="hover:text-on-surface hover:underline">Catálogo</a></li>
+          @if (pieza.genre; as genero) {
+            <li aria-hidden="true"><app-icon name="chevron-right" [size]="14" /></li>
+            <li>{{ genero.name }}</li>
+          }
+          <li aria-hidden="true"><app-icon name="chevron-right" [size]="14" /></li>
+          <li class="text-on-surface" aria-current="page">{{ pieza.title }}</li>
+        </ol>
+      </nav>
+
+      <div class="flex flex-col justify-between gap-gutter-lg md:flex-row md:items-end">
+        <div class="flex min-w-0 flex-col gap-gutter-sm">
+          <div class="flex flex-wrap items-center gap-gutter-sm">
+            <app-status-badge [status]="pieza.status" />
+            @if (pieza.catalogNumber) {
+              <span class="rounded-sm bg-surface-muted px-gutter-sm py-gutter-xs font-mono text-mono-sm text-on-surface-muted">
+                {{ pieza.catalogNumber }}
+              </span>
+            }
+          </div>
+          <h1 class="text-display-lg-mobile text-balance md:text-display-lg">{{ pieza.title }}</h1>
+          @if (pieza.subtitle || composerNames()) {
+            <p class="text-body-lg text-text-secondary">
+              {{ pieza.subtitle }}
+              @if (pieza.subtitle && composerNames()) {
+                <span aria-hidden="true"> · </span>
+              }
+              <span class="text-on-surface">{{ composerNames() }}</span>
+            </p>
+          }
+        </div>
+
+        <!-- La API decide sobre esta pieza (abilities); el permiso, de forma general. -->
+        <div class="flex shrink-0 flex-wrap items-center gap-gutter-sm">
+          @if (pieza.abilities.update) {
+            <a
+              *appHasPermission="editPermissions; mode: 'any'"
+              [routerLink]="['/pieces', pieza.id, 'edit']"
+              class="btn btn-secondary"
+            >
+              <app-icon name="edit" [size]="18" />
+              Editar
+            </a>
+          }
+          @if (pieza.abilities.delete) {
+            <button
+              *appHasPermission="deletePermissions; mode: 'any'"
+              type="button"
+              class="btn btn-danger"
+              [disabled]="deleting()"
+              (click)="remove()"
+            >
+              <app-icon name="trash" [size]="18" />
+              {{ deleting() ? 'Eliminando…' : 'Eliminar' }}
+            </button>
+          }
+        </div>
+      </div>
+
+      @if (actionError(); as mensaje) {
+        <div class="alert-error" role="alert">{{ mensaje }}</div>
+      }
+    </div>
+  </section>
+
+  <div class="page-container grid grid-cols-1 items-start gap-gutter-lg py-gutter-xl lg:grid-cols-12">
+    <div class="flex flex-col gap-gutter-lg lg:col-span-8">
+      <!-- Ficha técnica -->
+      <section class="card flex flex-col gap-gutter-md p-gutter-lg" aria-labelledby="ficha">
+        <h2 id="ficha" class="text-headline-md">Ficha técnica</h2>
+        <dl class="grid grid-cols-2 gap-gutter-md sm:grid-cols-3 xl:grid-cols-4">
+          <div class="detail-item">
+            <dt>Duración</dt>
+            <dd class="tabular-nums">
+              @if (pieza.durationSeconds !== null) {
+                <time [attr.datetime]="'PT' + pieza.durationSeconds + 'S'">{{ pieza.durationSeconds | duration }}</time>
+              } @else {
+                —
+              }
+            </dd>
+          </div>
+          <div class="detail-item">
+            <dt>Tonalidad</dt>
+            <dd>{{ pieza.musicalKey || '—' }}</dd>
+          </div>
+          <div class="detail-item">
+            <dt>Año de composición</dt>
+            <dd class="tabular-nums">{{ pieza.compositionYear ?? '—' }}</dd>
+          </div>
+          <div class="detail-item">
+            <dt>Dificultad</dt>
+            <dd>{{ pieza.difficultyLevel ? difficultyLabel(pieza.difficultyLevel) : '—' }}</dd>
+          </div>
+          <div class="detail-item">
+            <dt>Número de catálogo</dt>
+            <dd class="font-mono">{{ pieza.catalogNumber || '—' }}</dd>
+          </div>
+          <div class="detail-item">
+            <dt>Género</dt>
+            <dd>
+              @if (pieza.genre; as genero) {
+                @if (genero.parent) {
+                  <span class="text-text-secondary">{{ genero.parent.name }} › </span>
+                }
+                {{ genero.name }}
+              } @else {
+                —
+              }
+            </dd>
+          </div>
+          <div class="detail-item">
+            <dt>Registrada por</dt>
+            <dd>
+              {{ pieza.createdBy?.name ?? '—' }} ·
+              <time class="tabular-nums" [attr.datetime]="pieza.createdAt">{{ pieza.createdAt.slice(0, 10) }}</time>
+            </dd>
+          </div>
+          @if (pieza.approvedBy; as aprobador) {
+            <div class="detail-item">
+              <dt>Aprobada por</dt>
+              <dd>{{ aprobador.name }}</dd>
+            </div>
+          }
+        </dl>
+      </section>
+
+      <!-- Compositores -->
+      <section class="card flex flex-col gap-gutter-md p-gutter-lg" aria-labelledby="compositores">
+        <h2 id="compositores" class="text-headline-md">Compositores y créditos</h2>
+        <ul class="flex flex-col divide-y divide-border-subtle">
+          @for (compositor of pieza.composers; track $index) {
+            <li class="flex items-center gap-gutter-md py-gutter-sm first:pt-0 last:pb-0">
+              <span
+                class="flex size-10 shrink-0 items-center justify-center rounded-full bg-primary-container text-label-md text-on-primary-container"
+                aria-hidden="true"
+              >
+                {{ initials(compositor.fullName) }}
+              </span>
+              <div class="flex min-w-0 flex-1 flex-col">
+                <span class="text-title-md">{{ compositor.fullName }}</span>
+                @if (compositor.birthYear !== null || compositor.deathYear !== null) {
+                  <span class="text-body-sm text-text-muted tabular-nums">
+                    ({{ compositor.birthYear ?? '?' }}–{{ compositor.deathYear ?? '' }})
+                  </span>
+                }
+              </div>
+              <span class="badge badge-neutral">{{ roleLabel(compositor.contributionRole) }}</span>
+            </li>
+          } @empty {
+            <li class="text-body-md text-text-secondary">Sin compositores registrados.</li>
+          }
+        </ul>
+      </section>
+
+      <!-- Instrumentación -->
+      <section class="card flex flex-col gap-gutter-md p-gutter-lg" aria-labelledby="instrumentos">
+        <h2 id="instrumentos" class="text-headline-md">Instrumentación</h2>
+        <ul class="flex flex-wrap gap-gutter-sm">
+          @for (instrumento of pieza.instruments; track instrumento.id) {
+            <li
+              class="inline-flex items-center gap-gutter-xs rounded-base border px-gutter-md py-gutter-xs text-label-lg"
+              [class]="
+                instrumento.isSolo
+                  ? 'border-accent-container bg-accent-container text-on-accent-container'
+                  : 'border-border-subtle bg-surface text-on-surface'
+              "
+            >
+              {{ instrumento.name }}
+              @if (instrumento.quantity > 1) {
+                <span class="tabular-nums" [attr.aria-label]="instrumento.quantity + ' intérpretes'">×{{ instrumento.quantity }}</span>
+              }
+              @if (instrumento.isSolo) {
+                <span aria-hidden="true">·</span> Solista
+              }
+            </li>
+          } @empty {
+            <li class="text-body-md text-text-secondary">Sin instrumentación registrada.</li>
+          }
+        </ul>
+      </section>
+
+      <!-- Etiquetas y metadatos -->
+      @if (pieza.tags.length > 0 || metadataEntries().length > 0) {
+        <section class="card flex flex-col gap-gutter-md p-gutter-lg" aria-labelledby="etiquetas">
+          <h2 id="etiquetas" class="text-headline-md">Etiquetas y metadatos</h2>
+          @if (pieza.tags.length > 0) {
+            <ul class="flex flex-wrap gap-gutter-xs">
+              @for (etiqueta of pieza.tags; track etiqueta.id) {
+                <li class="badge badge-primary">{{ etiqueta.name }}</li>
+              }
+            </ul>
+          }
+          @if (metadataEntries().length > 0) {
+            <dl class="divide-y divide-border-subtle overflow-hidden rounded-base border border-border-subtle text-body-md">
+              @for (dato of metadataEntries(); track dato.key) {
+                <div class="grid grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
+                  <dt class="bg-surface px-gutter-md py-gutter-sm text-label-md text-text-secondary">{{ dato.key }}</dt>
+                  <dd class="break-words px-gutter-md py-gutter-sm">{{ dato.value }}</dd>
+                </div>
+              }
+            </dl>
+          }
+        </section>
+      }
+    </div>
+
+    <!-- Recursos multimedia -->
+    <aside class="card flex flex-col gap-gutter-md p-gutter-lg lg:sticky lg:top-24 lg:col-span-4" aria-labelledby="archivos">
+      <h2 id="archivos" class="text-headline-md">Recursos multimedia</h2>
+      <ul class="flex flex-col gap-gutter-sm">
+        @for (archivo of pieza.files; track archivo.id) {
+          <li class="flex flex-col gap-gutter-sm rounded-base border border-border-subtle p-gutter-sm">
+            <div class="flex items-center gap-gutter-sm">
+              <span
+                class="flex size-9 shrink-0 items-center justify-center rounded-base"
+                [class]="isAudio(archivo) ? 'bg-accent-container text-on-accent-container' : 'bg-surface-muted text-on-surface-muted'"
+                aria-hidden="true"
+              >
+                <app-icon [name]="isAudio(archivo) ? 'headphones' : 'file'" [size]="18" />
+              </span>
+              <div class="flex min-w-0 flex-1 flex-col">
+                <p class="truncate text-label-lg">{{ archivo.label }}</p>
+                <p class="flex flex-wrap items-center gap-gutter-xs text-body-sm text-text-muted">
+                  {{ fileTypeLabels[archivo.fileType] }} · <span class="tabular-nums">{{ fileSize(archivo.sizeBytes) }}</span>
+                  <span class="badge px-1.5 py-0" [class]="archivo.isPublic ? 'badge-success' : 'badge-neutral'">
+                    {{ archivo.isPublic ? 'Público' : 'Privado' }}
+                  </span>
+                </p>
+              </div>
+              <button
+                type="button"
+                class="btn btn-secondary btn-icon"
+                [disabled]="isBusy(archivo, 'download')"
+                [attr.aria-label]="'Descargar ' + archivo.label"
+                [attr.aria-busy]="isBusy(archivo, 'download')"
+                (click)="download(archivo)"
+              >
+                <app-icon name="download" [size]="18" />
+              </button>
+            </div>
+
+            @if (isAudio(archivo) && !audioSources().has(archivo.id)) {
+              <button
+                type="button"
+                class="btn btn-secondary btn-sm w-full"
+                [disabled]="isBusy(archivo, 'play')"
+                (click)="play(archivo)"
+              >
+                <app-icon name="headphones" [size]="16" />
+                {{ isBusy(archivo, 'play') ? 'Preparando…' : 'Escuchar' }}
+              </button>
+            }
+
+            @if (audioSources().get(archivo.id); as fuente) {
+              <audio
+                controls
+                autoplay
+                preload="metadata"
+                class="w-full"
+                [src]="fuente"
+                [attr.aria-label]="'Reproducir ' + archivo.label"
+                (error)="onAudioError(archivo)"
+              ></audio>
+            }
+
+            @if (fileErrorFor(archivo); as mensaje) {
+              <p class="field-error" role="alert">{{ mensaje }}</p>
+            }
+          </li>
+        } @empty {
+          <li class="text-body-md text-text-secondary">Esta pieza no tiene archivos.</li>
+        }
+      </ul>
+    </aside>
+  </div>
+}
+
+@if (confirmingDelete() && piece(); as pieza) {
+  <app-confirm-dialog
+    title="Eliminar pieza"
+    [message]="'«' + pieza.title + '» dejará de aparecer en el catálogo. Esta acción no se puede deshacer desde la aplicación.'"
+    confirmLabel="Eliminar pieza"
+    tone="danger"
+    [busy]="deleting()"
+    (confirmed)="confirmDelete()"
+    (cancelled)="cancelDelete()"
+  />
+}

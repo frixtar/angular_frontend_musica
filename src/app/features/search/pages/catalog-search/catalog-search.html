@@ -1,0 +1,260 @@
+<!-- Cabecera de búsqueda -->
+<section class="page-band" aria-label="Búsqueda en el catálogo">
+  <div class="page-container flex flex-col gap-gutter-md py-gutter-lg">
+    <div class="flex flex-wrap items-end justify-between gap-gutter-md">
+      <div class="flex flex-col gap-gutter-xs">
+        <h1 class="text-headline-lg">Catálogo</h1>
+        <p class="text-body-md text-text-secondary">
+          Busca por título, compositor, instrumento o etiqueta y combina los filtros.
+        </p>
+      </div>
+      <a *appHasPermission="permissions.pieceCreate" routerLink="/pieces/new" class="btn btn-primary">
+        <app-icon name="plus" [size]="18" />
+        Nueva pieza
+      </a>
+    </div>
+
+    <form role="search" class="flex max-w-3xl flex-col gap-gutter-xs" (submit)="$event.preventDefault()">
+      <label for="busqueda-catalogo" class="sr-only">Buscar en el catálogo</label>
+      <div class="relative">
+        <app-icon
+          name="search"
+          class="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-text-muted"
+        />
+        <input
+          id="busqueda-catalogo"
+          type="search"
+          [formControl]="searchControl"
+          placeholder="Buscar por título, compositor, instrumento o etiqueta: «sonata re menor», «Schumann»…"
+          autocomplete="off"
+          class="input bg-surface pl-11"
+          [attr.aria-invalid]="searchError() !== null"
+        />
+      </div>
+      @if (searchError(); as mensaje) {
+        <span class="field-error">{{ mensaje }}</span>
+      }
+    </form>
+  </div>
+</section>
+
+<div class="page-container flex flex-col items-start gap-gutter-xl py-gutter-xl lg:flex-row">
+  <!-- Filtros facetados -->
+  <aside class="w-full shrink-0 lg:w-[280px]" aria-labelledby="titulo-filtros">
+    <button
+      type="button"
+      class="btn btn-secondary mb-gutter-sm w-full justify-between lg:hidden"
+      [attr.aria-expanded]="filtersOpen()"
+      aria-controls="panel-filtros"
+      (click)="toggleFilters()"
+    >
+      <span class="flex items-center gap-gutter-sm">
+        <app-icon name="filter" [size]="18" />
+        Filtros
+        @if (activeFilters() > 0) {
+          <span class="badge badge-primary">{{ activeFilters() }}</span>
+        }
+      </span>
+      <app-icon name="chevron-down" [size]="18" [class.rotate-180]="filtersOpen()" />
+    </button>
+
+    <form
+      id="panel-filtros"
+      class="card flex-col gap-gutter-md p-gutter-lg lg:flex"
+      [class.hidden]="!filtersOpen()"
+      [class.flex]="filtersOpen()"
+      [formGroup]="filtersForm"
+      (submit)="$event.preventDefault()"
+      novalidate
+    >
+      <div class="flex items-center justify-between gap-gutter-sm border-b border-border-subtle pb-gutter-sm">
+        <h2 id="titulo-filtros" class="text-title-md">Filtros</h2>
+        @if (activeFilters() > 0) {
+          <button
+            type="button"
+            class="text-label-md text-on-accent-container hover:underline"
+            (click)="clearFilters()"
+          >
+            Limpiar ({{ activeFilters() }})
+          </button>
+        }
+      </div>
+
+      @if (canFilterStatus()) {
+        <label class="filter-field">
+          <span class="field-label">Estado</span>
+          <select formControlName="status" class="input input-sm bg-surface">
+            <option value="">Todos</option>
+            @for (estado of statuses; track estado) {
+              <option [value]="estado">{{ statusLabels[estado] }}</option>
+            }
+          </select>
+        </label>
+      }
+
+      @if (catalogs(); as catalogos) {
+        <label class="filter-field">
+          <span class="field-label">Género</span>
+          <select formControlName="genreId" class="input input-sm bg-surface">
+            <option [ngValue]="null">Todos</option>
+            @for (genero of catalogos.genres; track genero.id) {
+              <option [ngValue]="genero.id">
+                {{ genero.parent ? genero.parent.name + ' › ' : '' }}{{ genero.name }}
+              </option>
+            }
+          </select>
+        </label>
+
+        <label class="filter-field">
+          <span class="field-label">Compositor</span>
+          <select formControlName="composerId" class="input input-sm bg-surface">
+            <option [ngValue]="null">Todos</option>
+            @for (compositor of catalogos.composers; track compositor.id) {
+              <option [ngValue]="compositor.id">{{ composerLabel(compositor) }}</option>
+            }
+          </select>
+        </label>
+
+        <label class="filter-field">
+          <span class="field-label">Instrumento</span>
+          <select formControlName="instrumentId" class="input input-sm bg-surface">
+            <option [ngValue]="null">Todos</option>
+            @for (instrumento of catalogos.instruments; track instrumento.id) {
+              <option [ngValue]="instrumento.id">{{ instrumento.name }}</option>
+            }
+          </select>
+        </label>
+
+        <label class="filter-field">
+          <span class="field-label">Etiqueta</span>
+          <select formControlName="tagId" class="input input-sm bg-surface">
+            <option [ngValue]="null">Todas</option>
+            @for (tag of catalogos.tags; track tag.id) {
+              <option [ngValue]="tag.id">{{ tag.name }}</option>
+            }
+          </select>
+        </label>
+      } @else if (catalogs() === null) {
+        <p class="rounded-base bg-accent-container p-gutter-sm text-body-sm text-on-accent-container" role="status">
+          No se pudieron cargar géneros, compositores, instrumentos ni etiquetas.
+        </p>
+      }
+
+      <label class="filter-field">
+        <span class="field-label">Nivel de dificultad</span>
+        <select formControlName="difficultyLevel" class="input input-sm bg-surface">
+          <option value="">Cualquiera</option>
+          @for (nivel of difficultyOptions(); track nivel) {
+            <option [value]="nivel">{{ difficultyLabel(nivel) }}</option>
+          }
+        </select>
+      </label>
+
+      <label class="filter-field">
+        <span class="field-label">Tonalidad</span>
+        <input
+          formControlName="musicalKey"
+          placeholder="Ej. D minor"
+          class="input input-sm bg-surface"
+          [attr.aria-invalid]="textError(filtersForm.controls.musicalKey) !== null"
+        />
+        @if (textError(filtersForm.controls.musicalKey); as mensaje) {
+          <span class="field-error">{{ mensaje }}</span>
+        }
+      </label>
+
+      <fieldset class="filter-field">
+        <legend class="field-label mb-gutter-xs">Rango de años</legend>
+        <div class="grid grid-cols-2 gap-gutter-sm">
+          <input
+            type="number"
+            formControlName="yearFrom"
+            [min]="minYear"
+            [max]="maxYear"
+            placeholder="Desde"
+            aria-label="Año desde"
+            class="input input-sm bg-surface tabular-nums"
+            [attr.aria-invalid]="yearError() !== null"
+          />
+          <input
+            type="number"
+            formControlName="yearTo"
+            [min]="minYear"
+            [max]="maxYear"
+            placeholder="Hasta"
+            aria-label="Año hasta"
+            class="input input-sm bg-surface tabular-nums"
+            [attr.aria-invalid]="yearError() !== null"
+          />
+        </div>
+        @if (yearError(); as mensaje) {
+          <p class="field-error" role="alert">{{ mensaje }}</p>
+        }
+      </fieldset>
+
+      <label class="filter-field border-none pb-0">
+        <span class="field-label">Tipo de archivo</span>
+        <select formControlName="fileType" class="input input-sm bg-surface">
+          <option value="">Cualquiera</option>
+          @for (tipo of fileTypes; track tipo) {
+            <option [value]="tipo">{{ fileTypeLabels[tipo] }}</option>
+          }
+        </select>
+      </label>
+    </form>
+  </aside>
+
+  <!-- Resultados -->
+  <section class="flex w-full min-w-0 flex-1 flex-col gap-gutter-lg" aria-label="Resultados">
+    @if (error(); as mensaje) {
+      <div class="alert-error" role="alert">
+        <span>{{ mensaje }}</span>
+        <button type="button" class="btn btn-secondary btn-sm" (click)="retry()">Reintentar</button>
+      </div>
+    }
+
+    @if (paginationMeta(); as meta) {
+      <p class="text-body-md text-text-secondary tabular-nums" aria-live="polite">
+        @if (meta.total === 0) {
+          Sin resultados
+        } @else {
+          {{ meta.from }}–{{ meta.to }} de {{ meta.total }}
+          pieza{{ meta.total === 1 ? '' : 's' }}
+        }
+      </p>
+
+      <ul
+        class="grid grid-cols-1 items-stretch gap-gutter-lg transition-opacity md:grid-cols-2 xl:grid-cols-3"
+        [class.opacity-60]="loading()"
+        [attr.aria-busy]="loading()"
+      >
+        @for (pieza of pieces(); track pieza.id) {
+          <li><app-piece-card class="h-full" [piece]="pieza" /></li>
+        } @empty {
+          <li
+            class="flex flex-col items-center gap-gutter-sm rounded-md border border-dashed border-border-subtle bg-surface-card p-section text-center text-body-md text-text-secondary md:col-span-2 xl:col-span-3"
+          >
+            <app-icon name="music" [size]="28" class="text-text-muted" />
+            @if (hasCriteria()) {
+              <p>No hay piezas que cumplan estos criterios.</p>
+              <button type="button" class="btn btn-secondary btn-sm" (click)="clearAll()">
+                Quitar búsqueda y filtros
+              </button>
+            } @else {
+              <p>Todavía no hay piezas publicadas en el catálogo.</p>
+            }
+          </li>
+        }
+      </ul>
+
+      <app-paginator
+        [currentPage]="meta.currentPage"
+        [lastPage]="meta.lastPage"
+        [disabled]="loading()"
+        (pageChange)="goToPage($event)"
+      />
+    } @else if (loading()) {
+      <p class="text-body-md text-text-secondary" role="status">Buscando…</p>
+    }
+  </section>
+</div>
